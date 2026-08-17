@@ -4,51 +4,63 @@ Mapa interactivo y **100 % gratuito** de campings de pago, zonas de acampada lib
 autocaravanas en España, con la **normativa de acampada de cada comunidad autónoma** explicada en
 lenguaje sencillo.
 
-Sin claves de API, sin backend, sin dependencias que instalar: son cuatro ficheros estáticos.
-
-## Cómo arrancarlo
+**Vue 3 + Vite**, prerenderizado a HTML estático para SEO, instalable como app (PWA) y funcional
+sin cobertura. Sin backend y sin claves de API.
 
 ```bash
-cd acampamos
-python3 -m http.server 8000
-# abre http://localhost:8000
+npm install
+npm run dev          # http://localhost:5173
 ```
 
-También funciona abriendo `index.html` directamente en el navegador, pero con un servidor local
-las peticiones a OpenStreetMap son más fiables.
+## Comandos
 
-## Qué usa (todo gratis y sin registro)
-
-| Pieza | Servicio |
+| Comando | Qué hace |
 |---|---|
-| Mapa base | [OpenStreetMap](https://www.openstreetmap.org) + [OpenTopoMap](https://opentopomap.org) |
-| Librería de mapa | [Leaflet](https://leafletjs.com) 1.9 + MarkerCluster (CDN unpkg) |
-| Datos de campings | [Overpass API](https://overpass-api.de) sobre datos de OpenStreetMap |
-| Buscador de lugares y comunidad autónoma | [Nominatim](https://nominatim.openstreetmap.org) |
-| Tipografías | Google Fonts (Fraunces + Nunito) |
+| `npm run dev` | Servidor de desarrollo con recarga en caliente |
+| `npm run build` | Compila y prerenderiza las 21 páginas + sitemap y robots |
+| `npm run build:gh` | Igual, pero con la ruta base `/acampamos/` de GitHub Pages |
+| `npm run preview` | Sirve `dist/` para revisar la versión compilada |
+| `npm run datos` | Descarga los campings de OpenStreetMap y regenera el catálogo |
+| `npm run iconos` | Regenera los iconos de la PWA y el favicon |
 
-## Estructura
+## Cómo está montado
 
 ```
 acampamos/
-├── index.html          Estructura y las tres vistas: Mapa, Normativa y Guía
-├── styles.css          Estilo rural/camping (papel crema, verde bosque, terracota, mostaza)
-├── app.js              Mapa, carga de datos, filtros, fichas y buscador
-└── data/
-    ├── normativa.js    Resumen de normativa de las 17 CCAA + Ceuta y Melilla
-    └── muestra.js      Datos de respaldo si no hay conexión con Overpass
+├── index.html                  Plantilla base
+├── vite.config.js              Vite + prerenderizado (vite-ssg) + PWA
+├── public/
+│   ├── datos/campings.json     Catálogo generado (3.401 sitios, 689 KB)
+│   ├── iconos/, favicon.svg    Iconos de la PWA
+│   └── og-acampamos.png        Imagen al compartir el enlace
+├── src/
+│   ├── main.js                 Arranque, router y datos estructurados del sitio
+│   ├── rutas.js                Rutas de la aplicación
+│   ├── config.js               Ajustes del sitio, tipos de sitio y servicios
+│   ├── sw.js                   Service worker (offline y cachés)
+│   ├── paginas/                Mapa, Normativa, Comunidad, Guía y 404
+│   ├── componentes/            Mapa Leaflet, panel, ficha, cabecera y pie
+│   ├── composables/            Carga del catálogo y utilidades de SEO
+│   ├── datos/                  Normativa de las CCAA y zonas curadas
+│   └── estilos/base.css        Estilo rural/camping
+└── scripts/
+    ├── actualizar_datos.py     Descarga los campings desde Overpass
+    ├── generar_iconos.py       Dibuja los iconos sin dependencias
+    └── generar_sitemap.mjs     sitemap.xml y robots.txt tras compilar
 ```
 
-## Cómo funcionan los datos
+## Los datos
 
-1. Al abrir la web se lanza **una sola consulta a Overpass** que pide todos los
-   `tourism=camp_site` y `tourism=caravan_site` de España (la primera carga puede tardar
-   entre 10 y 60 segundos, según la carga del servidor público).
-2. El resultado se guarda en `localStorage` durante **7 días**, así que las siguientes visitas
-   son instantáneas. Para forzar una recarga: borra la clave `acampamos-datos-v1` del
-   almacenamiento local, o cambia `CONFIG.clave` en `app.js`.
-3. Si los tres servidores de Overpass fallan, se cargan los datos de muestra de
-   `data/muestra.js` y se avisa en pantalla.
+El catálogo es un **JSON estático** que se genera con Python y se sirve con la web. La versión
+anterior consultaba Overpass en tiempo real y el mapa aparecía vacío: la API pública tarda un
+minuto y devuelve 504 con frecuencia. Ahora la carga es instantánea.
+
+```bash
+npm run datos      # ~1 minuto: consulta Overpass y reescribe public/datos/campings.json
+```
+
+Se refresca solo el día 1 de cada mes con la acción `actualizar-datos.yml`, y también se puede
+lanzar a mano desde la pestaña Actions de GitHub.
 
 ### Cómo se clasifica cada punto
 
@@ -58,27 +70,59 @@ acampamos/
 | `tourism=camp_site` + `fee=no` o `backcountry=yes` | 🌲 Acampada libre / gratuita |
 | Resto de `tourism=camp_site` | ⛺ Camping de pago |
 
-Los campings sin dato de tarifa se muestran como *de pago*, que es lo habitual en España.
-La calidad de los datos depende de OpenStreetMap: si ves un error, puedes corregirlo desde el
-botón «Ver en OSM» de la ficha y la corrección beneficia a todo el mundo.
+Los campings sin dato de tarifa se muestran como *de pago*, que es lo habitual en España. La
+calidad depende de OpenStreetMap: si ves un error, la ficha tiene un botón «Ver en OSM» para
+corregirlo, y la corrección beneficia a todo el mundo.
+
+Las **zonas oficiales de acampada gratuita** casi no están mapeadas en OSM (solo 62 en toda
+España), así que se mantienen a mano en `src/datos/zonas-libres.js` y se añaden siempre al mapa.
+Su ubicación es aproximada y así se indica en la ficha.
+
+## SEO
+
+- **HTML prerenderizado**: 21 páginas reales, no una SPA vacía. Cada comunidad autónoma tiene su
+  propia URL (`/normativa/andalucia`) con contenido único.
+- Título, descripción, canónica, Open Graph y Twitter Card por página (`src/composables/useSeo.js`).
+- Datos estructurados: `WebSite`, `WebApplication`, `BreadcrumbList`, `Article`, `FAQPage` e `ItemList`.
+- `sitemap.xml` y `robots.txt` generados en cada compilación.
+- `lang="es"`, encabezados jerárquicos y enlazado interno entre comunidades.
+
+Si usas un dominio propio, compílalo con la URL correcta para que las canónicas cuadren:
+
+```bash
+VITE_SITE_URL=https://acampamos.es npm run build
+```
+
+## PWA
+
+- Instalable en Android (botón **⬇️ Instalar**) y en iPhone desde *Compartir → Añadir a pantalla de inicio*.
+- Se abre a pantalla completa, con icono propio y icono adaptable.
+- Funciona sin conexión: la interfaz y las páginas se guardan al instalar; el catálogo y las
+  teselas del mapa que ya has visto se guardan según los usas (`src/sw.js`).
+- Cuando hay una versión nueva avisa con un botón en vez de recargar de golpe.
+
+## Despliegue
+
+Cada `push` a `main` compila y publica en GitHub Pages con la acción `desplegar.yml`.
+Solo hay que activarlo una vez: **Settings → Pages → Source: GitHub Actions**.
 
 ## Aviso sobre la normativa
 
-El contenido de `data/normativa.js` es un **resumen orientativo con fines informativos**, no
+El contenido de `src/datos/normativa.js` es un **resumen orientativo con fines informativos**, no
 asesoramiento legal. La acampada libre la regula cada comunidad autónoma, cada ayuntamiento y el
 plan de gestión de cada espacio natural protegido, y cambia con frecuencia (sobre todo las
-restricciones estivales por riesgo de incendio). Cada ficha incluye un botón **«Comprobar la
+restricciones de verano por riesgo de incendio). Cada ficha incluye un botón **«Comprobar la
 normativa vigente»** para verificarlo antes de salir.
 
 ## Ideas para seguir
 
-- Ficha de precios y temporada por camping (requiere fuente de datos propia).
-- Guardar favoritos y rutas en `localStorage`.
+- Páginas por provincia (`/campings/granada`) para captar búsquedas locales.
+- Favoritos y rutas guardadas en el dispositivo.
 - Capa de refugios de montaña (`tourism=alpine_hut` y `wilderness_hut` en OSM).
 - Avisos de riesgo de incendio por provincia.
-- Modo offline completo con Service Worker.
+- Fotos y precios propios de cada camping.
 
-## Licencia de los datos
+## Licencia
 
-Los datos de campings proceden de OpenStreetMap y se distribuyen bajo
-[ODbL](https://www.openstreetmap.org/copyright). Mantén la atribución si publicas la web.
+Código bajo licencia MIT. Los datos de campings proceden de OpenStreetMap y se distribuyen bajo
+[ODbL](https://www.openstreetmap.org/copyright): mantén la atribución si publicas la web.

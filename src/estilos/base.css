@@ -33,6 +33,13 @@
 
 html, body{ height:100%; margin:0; }
 
+/* Vue monta la aplicación dentro de #app: sin esto, la cadena de alturas
+   se rompe y el mapa se queda con 0 píxeles de alto. */
+#app{
+  display:flex; flex-direction:column;
+  flex:1 1 auto; min-height:0; width:100%;
+}
+
 body{
   font-family: var(--fuente-texto);
   color: var(--tinta);
@@ -46,7 +53,9 @@ body{
   display:flex;
   flex-direction:column;
   min-height:100%;
+  min-height:100dvh; /* alto real del móvil, sin la barra del navegador */
   -webkit-text-size-adjust:100%;
+  overscroll-behavior-y: none;
 }
 
 a{ color: var(--verde); }
@@ -89,10 +98,9 @@ a{ color: var(--verde); }
 .pestana.activa{ background: var(--papel); color: var(--verde); border-color: var(--papel); }
 
 /* ===================== VISTAS ===================== */
-.vista{ display:none; }
-.vista.activa{ display:flex; }
+.vista{ display:flex; }
 
-#vista-mapa{
+.vista-mapa{
   flex:1 1 auto; min-height:0;
   position:relative;
 }
@@ -177,7 +185,7 @@ a{ color: var(--verde); }
 }
 .lista li:hover{ border-color:var(--verde-claro); transform: translateX(2px); box-shadow: var(--sombra); }
 .lista li .emoji{ font-size:1.4rem; line-height:1.2; }
-.lista li h4{ margin:0 0 2px; font-family:var(--fuente-titulo); font-size:1.02rem; font-weight:700; }
+.lista li h3, .lista li h4{ margin:0 0 2px; font-family:var(--fuente-titulo); font-size:1.02rem; font-weight:700; }
 .lista li p{ margin:0; font-size:.83rem; color:var(--tinta-suave); }
 .lista li .dist{ font-weight:800; color:var(--tierra); }
 
@@ -359,14 +367,18 @@ a{ color: var(--verde); }
   :root{ --cabecera-h: 60px; }
   .cabecera{ flex-wrap:wrap; height:auto; padding:10px 12px; }
   .marca-texto strong{ font-size:1.35rem; }
-  .pestanas{ width:100%; justify-content:space-between; }
-  .pestana{ flex:1; padding:9px 6px; font-size:.85rem; }
+  .pestanas{
+    width:100%; flex-wrap:nowrap; overflow-x:auto; gap:5px;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  }
+  .pestanas::-webkit-scrollbar{ display:none; }
+  .pestana{ flex:0 0 auto; padding:9px 12px; font-size:.85rem; white-space:nowrap; }
 
-  #vista-mapa{ flex-direction:column; }
+  .vista-mapa{ flex-direction:column; }
 
   /* el panel pasa a ser una hoja inferior desplegable */
   .panel{
-    position:absolute; left:0; right:0; bottom:0; width:auto; flex:none;
+    position:fixed; left:0; right:0; bottom:0; width:auto; flex:none; z-index:1100;
     max-height: 72%; border-right:0; border-top:3px solid var(--verde);
     border-radius: 20px 20px 0 0; transform: translateY(100%);
     transition: transform .25s ease; box-shadow: 0 -10px 30px rgba(43,38,33,.2);
@@ -377,7 +389,124 @@ a{ color: var(--verde); }
   .leyenda{ left:8px; bottom:76px; font-size:.74rem; padding:8px 10px; }
 
   .ficha{
+    position:fixed; z-index:1150;
     top:auto; bottom:0; left:0; right:0; width:auto; max-height:78%;
     border-radius:20px 20px 0 0; border-width:3px 0 0;
   }
+}
+
+/* =========================================================
+   Añadidos de la versión Vue: navegación, SEO, PWA y móvil
+   ========================================================= */
+
+/* Salto de accesibilidad para teclado y lectores de pantalla */
+.salto-contenido{
+  position:absolute; left:-9999px; top:0; z-index:2000;
+  background: var(--mostaza); color: var(--tinta); font-weight:800;
+  padding:10px 16px; border-radius:0 0 12px 0;
+}
+.salto-contenido:focus{ left:0; }
+
+/* Botón de instalación de la app (PWA) */
+.instalar{
+  background: var(--mostaza); color: var(--tinta); border:0; border-bottom:3px solid #b07f18;
+  border-radius:999px; padding:8px 14px; font-family:var(--fuente-texto); font-weight:800;
+  font-size:.86rem; cursor:pointer; white-space:nowrap;
+}
+.instalar:active{ transform: translateY(1px); border-bottom-width:2px; }
+
+/* Aviso de contenido actualizado (service worker) */
+.aviso-sw{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:16px; z-index:3000;
+  background: var(--tinta); color: var(--papel); border-radius:999px;
+  padding:11px 18px; font-weight:700; font-size:.9rem; box-shadow: var(--sombra);
+  display:flex; align-items:center; gap:12px;
+}
+.aviso-sw button{
+  background: var(--mostaza); color: var(--tinta); border:0; border-radius:999px;
+  padding:6px 12px; font-weight:800; cursor:pointer; font-family:var(--fuente-texto);
+}
+
+/* Migas de pan */
+.migas{ font-size:.85rem; color:var(--tinta-suave); margin:0 0 10px; }
+.migas a{ color:var(--verde); font-weight:700; }
+.migas span{ margin:0 6px; }
+
+/* Índice de comunidades autónomas */
+.rejilla-ccaa{ display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:12px; margin:18px 0; }
+.tarjeta-ccaa{
+  display:block; text-decoration:none; color:inherit;
+  background: var(--papel-alto); border:2px solid var(--borde); border-radius:var(--radio);
+  padding:13px 15px; transition:.15s; border-left:8px solid var(--verde-claro);
+}
+.tarjeta-ccaa:hover{ transform: translateY(-2px); box-shadow: var(--sombra); border-color: var(--verde-claro); }
+.tarjeta-ccaa.prohibida{ border-left-color: var(--terracota); }
+.tarjeta-ccaa.regulada{ border-left-color: var(--mostaza); }
+.tarjeta-ccaa.permitida{ border-left-color: var(--verde); }
+.tarjeta-ccaa h3{ font-family:var(--fuente-titulo); font-size:1.08rem; margin:0 0 4px; }
+.tarjeta-ccaa p{ margin:0; font-size:.83rem; color:var(--tinta-suave); line-height:1.4; }
+
+/* Bloques de texto orientados a buscadores */
+.bloque-seo{ margin-top:30px; }
+.bloque-seo h2{ font-family:var(--fuente-titulo); color:var(--verde); font-size:1.35rem; margin:22px 0 8px; }
+.bloque-seo h3{ font-family:var(--fuente-titulo); font-size:1.08rem; margin:16px 0 4px; }
+.bloque-seo p, .bloque-seo li{ line-height:1.6; font-size:.97rem; }
+.bloque-seo ul{ padding-left:20px; }
+
+.faq details{
+  background: var(--papel-alto); border:2px solid var(--borde); border-radius:var(--radio);
+  padding:12px 15px; margin-bottom:9px;
+}
+.faq summary{ font-weight:800; cursor:pointer; font-size:1rem; }
+.faq summary::marker{ content:"❓ "; }
+.faq p{ margin:8px 0 0; line-height:1.6; }
+
+/* Enlaces internos al pie de la página del mapa */
+.enlaces-zona{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.enlaces-zona a{
+  background: var(--verde-agua); border:2px solid var(--borde); border-radius:999px;
+  padding:6px 12px; font-size:.86rem; font-weight:700; text-decoration:none; color:var(--verde);
+}
+.enlaces-zona a:hover{ border-color: var(--verde-claro); }
+
+/* Cargando */
+.cargador{
+  display:grid; place-items:center; gap:10px; padding:40px 20px; text-align:center;
+  color: var(--tinta-suave); font-weight:700;
+}
+.cargador .tienda{ font-size:2.4rem; animation: brinca 1.1s infinite; }
+
+/* La página del mapa ocupa la altura real del móvil (evita el corte del navegador) */
+.vista-mapa{ min-height: 0; }
+
+@media (max-width: 900px){
+  .marca-texto small{ display:none; }
+  .instalar{ font-size:.8rem; padding:7px 11px; }
+  .contenido{ padding:18px 15px 48px; }
+  .rejilla-ccaa{ grid-template-columns:1fr 1fr; gap:9px; }
+  .tarjeta-ccaa{ padding:10px 12px; }
+  .tarjeta-ccaa h3{ font-size:.95rem; }
+  .tarjeta-ccaa p{ display:none; }
+  .pie{ font-size:.72rem; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 420px){
+  .rejilla-ccaa{ grid-template-columns:1fr; }
+}
+
+/* Respeta a quien prefiere menos movimiento */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
+
+/* Texto solo para lectores de pantalla */
+.oculto-visualmente{
+  position:absolute !important; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;
+}
+
+/* En pantallas muy estrechas el botón de instalar se queda en el icono */
+@media (max-width: 520px){
+  .instalar span{ display:none; }
+  .instalar{ padding:8px 12px; }
 }

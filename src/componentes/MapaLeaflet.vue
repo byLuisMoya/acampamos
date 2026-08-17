@@ -1,0 +1,134 @@
+<script setup>
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { MAPA, TIPOS } from "../config.js";
+
+const props = defineProps({
+  sitios: { type: Array, default: () => [] },
+  objetivo: { type: Object, default: null }
+});
+const emit = defineEmits(["seleccionar", "mover", "listo"]);
+
+const contenedor = ref(null);
+const mapa = shallowRef(null);
+const grupo = shallowRef(null);
+let L = null;
+let marcaUsuario = null;
+let observador = null;
+
+/* Leaflet solo se carga en el navegador: durante el prerender no existe window. */
+onMounted(async () => {
+  L = (await import("leaflet")).default;
+  await import("leaflet.markercluster");
+
+  const m = L.map(contenedor.value, {
+    zoomControl: true,
+    minZoom: 5,
+    preferCanvas: false
+  });
+
+  /* Encajamos la península y Baleares en la pantalla: así se ve bien tanto en
+     un móvil vertical como en un monitor ancho. Canarias se alcanza buscando. */
+  m.fitBounds(L.latLngBounds(MAPA.encuadreEspana), { padding: [12, 12] });
+
+  const normal = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(m);
+
+  const relieve = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+    maxZoom: 17,
+    attribution: '© OpenStreetMap · <a href="https://opentopomap.org">OpenTopoMap</a>'
+  });
+
+  L.control.layers({ "🗺️ Mapa normal": normal, "⛰️ Relieve y senderos": relieve }, null, {
+    position: "topright"
+  }).addTo(m);
+  L.control.scale({ imperial: false, position: "bottomright" }).addTo(m);
+
+  grupo.value = L.markerClusterGroup({
+    maxClusterRadius: 55,
+    showCoverageOnHover: false,
+    chunkedLoading: true,
+    chunkInterval: 120
+  });
+  m.addLayer(grupo.value);
+
+  m.on("moveend zoomend", avisarMovimiento);
+  mapa.value = m;
+
+  /* Si cambia el tamaño (girar el móvil, abrir la lista, ocultarse la barra
+     del navegador) Leaflet tiene que recalcular o quedan huecos sin teselas. */
+  observador = new ResizeObserver(() => m.invalidateSize({ animate: false }));
+  observador.observe(contenedor.value);
+
+  pintar(props.sitios);
+  avisarMovimiento();
+  emit("listo");
+});
+
+onBeforeUnmount(() => {
+  observador?.disconnect();
+  mapa.value?.remove();
+  mapa.value = null;
+});
+
+function avisarMovimiento() {
+  const m = mapa.value;
+  if (!m) return;
+  const c = m.getCenter();
+  emit("mover", { centro: [c.lat, c.lng], limites: m.getBounds(), zoom: m.getZoom() });
+}
+
+function icono(tipo) {
+  return L.divIcon({
+    className: "",
+    html: `<div class="marcador ${tipo}"><span>${TIPOS[tipo]?.icono || "⛺"}</span></div>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 32],
+    popupAnchor: [0, -30]
+  });
+}
+
+function pintar(sitios) {
+  if (!grupo.value || !L) return;
+  grupo.value.clearLayers();
+
+  const marcadores = sitios.map((s) => {
+    const marca = L.marker([s.lat, s.lon], { icon: icono(s.tipo), title: s.nombre });
+    marca.on("click", () => emit("seleccionar", s));
+    return marca;
+  });
+
+  grupo.value.addLayers(marcadores);
+}
+
+watch(() => props.sitios, (nuevos) => pintar(nuevos));
+
+/* El panel pide volar a un sitio o a un lugar buscado */
+watch(
+  () => props.objetivo,
+  (destino) => {
+    const m = mapa.value;
+    if (!m || !destino) return;
+
+    m.flyTo([destino.lat, destino.lon], destino.zoom || Math.max(m.getZoom(), 14), { duration: 0.8 });
+
+    if (destino.marcarUsuario) {
+      marcaUsuario?.remove();
+      marcaUsuario = L.circleMarker([destino.lat, destino.lon], {
+        radius: 9,
+        color: "#C2673F",
+        fillColor: "#E0A32E",
+        fillOpacity: 0.9,
+        weight: 3
+      })
+        .addTo(m)
+        .bindPopup("Estás aquí 📍");
+    }
+  }
+);
+</script>
+
+<template>
+  <div ref="contenedor" id="mapa" role="application" aria-label="Mapa de campings y zonas de acampada de España"></div>
+</template>

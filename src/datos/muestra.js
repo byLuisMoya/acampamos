@@ -7,7 +7,7 @@
    dirección real en la web del establecimiento.
    ========================================================= */
 
-const DATOS_MUESTRA = [
+export const DATOS_MUESTRA = [
   // ---------- Campings de pago ----------
   { id:"m1",  tipo:"pago",  nombre:"Camping Nàutic Almatà",        lat:42.2352, lon:3.0985,  municipio:"Castelló d'Empúries (Girona)" },
   { id:"m2",  tipo:"pago",  nombre:"Camping Las Dunas",            lat:42.1830, lon:3.1060,  municipio:"Sant Pere Pescador (Girona)" },

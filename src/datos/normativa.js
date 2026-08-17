@@ -10,7 +10,7 @@
    estado: "prohibida" | "regulada" | "permitida"
    ========================================================= */
 
-const NORMATIVA_GENERAL = [
+export const NORMATIVA_GENERAL = [
   {
     icono: "🇪🇸",
     titulo: "No existe una ley única para toda España",
@@ -43,7 +43,7 @@ const NORMATIVA_GENERAL = [
   }
 ];
 
-const NORMATIVA_CCAA = {
+export const NORMATIVA_CCAA = {
   andalucia: {
     nombre: "Andalucía",
     estado: "prohibida",
@@ -300,7 +300,7 @@ const NORMATIVA_CCAA = {
    Los enlaces abren una búsqueda para que siempre lleven al
    trámite vigente, aunque el organismo cambie su web.
    ========================================================= */
-const PERMISOS_CCAA = {
+export const PERMISOS_CCAA = {
   canarias: [
     { texto: "Permiso de acampada — Cabildo de Tenerife", busqueda: "solicitud permiso zonas de acampada Cabildo de Tenerife" },
     { texto: "Permiso de acampada — Cabildo de Gran Canaria", busqueda: "autorización zonas de acampada Cabildo de Gran Canaria" },
@@ -341,7 +341,7 @@ const PERMISOS_CCAA = {
 };
 
 /* Sinónimos que devuelve Nominatim al geolocalizar un punto */
-const ALIAS_CCAA = {
+export const ALIAS_CCAA = {
   "andalucia": "andalucia",
   "aragon": "aragon",
   "asturias": "asturias",
