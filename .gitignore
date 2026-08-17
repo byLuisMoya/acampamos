@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+._*
+
+# Editores
+.vscode/
+.idea/
+*.swp
+
+# Node (por si más adelante se añade build)
+node_modules/
+dist/
+.env
+.env.local

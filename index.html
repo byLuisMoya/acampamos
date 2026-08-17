@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Acampamos · Mapa de campings y acampada libre en España</title>
+<meta name="description" content="Mapa interactivo y gratuito de campings de pago y zonas de acampada libre en España, con la normativa de cada comunidad autónoma explicada fácil.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9B%BA%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- ======================= CABECERA ======================= -->
+<header class="cabecera">
+  <a class="marca" href="#" id="btnInicio">
+    <span class="marca-icono" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="34" height="34">
+        <path d="M24 6 L42 40 H6 Z" fill="#2E5D3B"/>
+        <path d="M24 6 L24 40" stroke="#FBF6EC" stroke-width="2.5"/>
+        <path d="M24 18 L33 40 H15 Z" fill="#E0A32E"/>
+        <path d="M24 18 L24 40" stroke="#2E5D3B" stroke-width="2"/>
+      </svg>
+    </span>
+    <span class="marca-texto">
+      <strong>Acampamos</strong>
+      <small>Campings y acampada libre en España</small>
+    </span>
+  </a>
+
+  <nav class="pestanas" aria-label="Secciones">
+    <button class="pestana activa" data-vista="mapa">🗺️ Mapa</button>
+    <button class="pestana" data-vista="normativa">📜 Normativa</button>
+    <button class="pestana" data-vista="guia">🎒 Guía</button>
+  </nav>
+</header>
+
+<!-- ======================= VISTA MAPA ======================= -->
+<main class="vista activa" id="vista-mapa">
+
+  <!-- Panel lateral -->
+  <aside class="panel" id="panel">
+    <div class="panel-buscador">
+      <div class="campo-busqueda">
+        <span aria-hidden="true">🔍</span>
+        <input type="search" id="busqueda" placeholder="Busca un pueblo, provincia o camping…" autocomplete="off">
+      </div>
+      <button class="boton-tierra" id="btnCerca" title="Buscar cerca de mi posición">📍 Cerca de mí</button>
+    </div>
+
+    <div class="filtros">
+      <p class="filtros-titulo">¿Qué quieres ver?</p>
+      <div class="chips-tipo">
+        <label class="chip chip-pago">
+          <input type="checkbox" data-tipo="pago" checked>
+          <span>⛺ Campings de pago</span>
+        </label>
+        <label class="chip chip-libre">
+          <input type="checkbox" data-tipo="libre" checked>
+          <span>🌲 Acampada libre / gratuita</span>
+        </label>
+        <label class="chip chip-auto">
+          <input type="checkbox" data-tipo="autocaravanas" checked>
+          <span>🚐 Áreas de autocaravanas</span>
+        </label>
+      </div>
+
+      <details class="mas-filtros">
+        <summary>Filtrar por servicios</summary>
+        <div class="chips-servicios" id="chipsServicios"></div>
+        <button class="enlace-limpiar" id="btnLimpiar">Quitar todos los filtros</button>
+      </details>
+    </div>
+
+    <div class="panel-estado" id="estado">Cargando el mapa de España…</div>
+
+    <ul class="lista" id="lista"></ul>
+
+    <p class="lista-pie" id="listaPie"></p>
+  </aside>
+
+  <!-- Mapa -->
+  <div class="zona-mapa">
+    <div id="mapa"></div>
+
+    <div class="leyenda">
+      <strong>Leyenda</strong>
+      <span><i class="punto pago"></i> Camping de pago</span>
+      <span><i class="punto libre"></i> Acampada libre / gratis</span>
+      <span><i class="punto auto"></i> Área de autocaravanas</span>
+    </div>
+
+    <button class="boton-flotante" id="btnListaMovil">📋 Ver lista</button>
+  </div>
+
+  <!-- Ficha de detalle -->
+  <section class="ficha" id="ficha" hidden aria-live="polite">
+    <button class="ficha-cerrar" id="fichaCerrar" aria-label="Cerrar ficha">✕</button>
+    <div id="fichaContenido"></div>
+  </section>
+</main>
+
+<!-- ======================= VISTA NORMATIVA ======================= -->
+<section class="vista vista-texto" id="vista-normativa">
+  <div class="contenido">
+    <h1 class="titulo-seccion">📜 ¿Dónde puedo acampar en España?</h1>
+    <p class="entradilla">
+      Resumen fácil de entender, comunidad por comunidad. La norma general en España es simple:
+      <strong>acampar libremente está prohibido casi en todas partes</strong>, pero hay excepciones
+      (vivac de montaña, zonas habilitadas y permisos gratuitos). Aquí te lo explicamos sin lenguaje legal.
+    </p>
+
+    <div class="tarjetas-basicas" id="reglasGenerales"></div>
+
+    <div class="selector-ccaa">
+      <label for="selectorCCAA"><strong>Elige tu comunidad autónoma:</strong></label>
+      <select id="selectorCCAA"></select>
+    </div>
+
+    <div id="fichaNormativa"></div>
+
+    <div class="aviso">
+      ⚠️ <strong>Aviso importante:</strong> esta información es un <em>resumen orientativo</em> con fines
+      informativos y puede haber cambiado. Antes de acampar, comprueba siempre la normativa vigente de la
+      comunidad autónoma, del ayuntamiento y del espacio natural concreto (parque nacional, natural o Red Natura 2000).
+      Acampamos no se hace responsable de sanciones.
+    </div>
+  </div>
+</section>
+
+<!-- ======================= VISTA GUÍA ======================= -->
+<section class="vista vista-texto" id="vista-guia">
+  <div class="contenido">
+    <h1 class="titulo-seccion">🎒 Cómo usar Acampamos</h1>
+
+    <ol class="pasos">
+      <li>
+        <h3>1. Busca tu zona</h3>
+        <p>Escribe un pueblo, una provincia o el nombre de un camping en el buscador, o pulsa
+        <strong>📍 Cerca de mí</strong> para ver lo que tienes al lado.</p>
+      </li>
+      <li>
+        <h3>2. Elige qué te interesa</h3>
+        <p>Con los tres botones de colores decides si quieres ver <span class="tag pago">campings de pago</span>,
+        <span class="tag libre">zonas de acampada libre o gratuita</span> o
+        <span class="tag auto">áreas de autocaravanas</span>. Puedes afinar más por servicios (duchas, wifi, piscina, mascotas…).</p>
+      </li>
+      <li>
+        <h3>3. Toca un punto del mapa</h3>
+        <p>Se abre una ficha con teléfono, web, dirección, servicios y un botón para abrir la ruta en Google Maps.
+        También te dice qué normativa de acampada se aplica en esa comunidad.</p>
+      </li>
+      <li>
+        <h3>4. Comprueba la normativa</h3>
+        <p>En la pestaña <strong>📜 Normativa</strong> tienes las reglas de cada comunidad explicadas en dos minutos.</p>
+      </li>
+    </ol>
+
+    <h2 class="titulo-seccion">🏕️ Acampada libre, vivac y pernocta: no son lo mismo</h2>
+    <div class="tarjetas-basicas">
+      <article class="tarjeta">
+        <h3>⛺ Acampada</h3>
+        <p>Montar tienda, toldo, mesas o sillas y quedarte, normalmente más de una noche o en horario diurno.
+        <strong>Es lo que suele estar prohibido</strong> fuera de campings y zonas habilitadas.</p>
+      </article>
+      <article class="tarjeta">
+        <h3>🌙 Vivac</h3>
+        <p>Dormir al raso o con una tienda pequeña que montas al anochecer y recoges al amanecer, normalmente
+        en alta montaña. <strong>Algunas comunidades lo permiten</strong> por encima de cierta altitud.</p>
+      </article>
+      <article class="tarjeta">
+        <h3>🚐 Pernocta en autocaravana</h3>
+        <p>Dormir dentro del vehículo aparcado legalmente <strong>no es acampar</strong>. Sí lo es si sacas patas
+        estabilizadoras, toldo, sillas o mesa: ahí pasas a estar acampando.</p>
+      </article>
+    </div>
+
+    <h2 class="titulo-seccion">✅ Reglas de oro para no meterte en líos</h2>
+    <ul class="lista-consejos">
+      <li>🔥 <strong>Nada de fuego</strong> fuera de zonas habilitadas, sobre todo entre junio y octubre. Es la sanción más cara.</li>
+      <li>🏖️ <strong>En la playa no</strong>: la Ley de Costas prohíbe acampar en el dominio público marítimo-terrestre.</li>
+      <li>💧 <strong>Lejos del agua</strong>: evita acampar junto a ríos, embalses y fuentes (riesgo de crecidas y zona protegida).</li>
+      <li>🐄 <strong>Terreno privado = permiso del dueño.</strong> Sin permiso, es allanamiento.</li>
+      <li>🌿 <strong>Parques nacionales y naturales</strong>: casi siempre prohibido salvo refugios y vivac autorizado.</li>
+      <li>🗑️ <strong>No dejes rastro</strong>: te llevas toda la basura, incluido el papel higiénico.</li>
+      <li>🌅 <strong>Llega tarde, vete pronto</strong>: si haces vivac, monta al anochecer y recoge al amanecer.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="pie">
+  <span>🗺️ Datos de campings: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores de OpenStreetMap</a> (ODbL) · Búsquedas: Nominatim</span>
+  <span>Acampamos · proyecto gratuito · la normativa mostrada es orientativa</span>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="data/normativa.js"></script>
+<script src="data/zonas-libres.js"></script>
+<script src="data/muestra.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
