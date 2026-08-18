@@ -11,7 +11,7 @@ import { rutasEstaticas } from "../src/datos/rutas-estaticas.js";
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const DIST = join(AQUI, "..", "dist");
 
-const sitio = (process.env.VITE_SITE_URL || "https://byluismoya.github.io/acampamos").replace(/\/$/, "");
+const sitio = (process.env.VITE_SITE_URL || "https://acampamos.onrender.com").replace(/\/$/, "");
 const hoy = new Date().toISOString().slice(0, 10);
 
 const prioridad = (ruta) => {

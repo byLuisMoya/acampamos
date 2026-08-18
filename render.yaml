@@ -1,0 +1,47 @@
+# Despliegue en Render como sitio estático.
+# Render lee este fichero si creas el servicio con "Blueprint";
+# si lo creas a mano, usa estos mismos valores en el formulario.
+services:
+  - type: web
+    name: acampamos
+    runtime: static
+    plan: free
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Cambia esto por tu dominio real: es lo que se usa en las URLs
+      # canónicas y en el sitemap, y tiene que coincidir con el dominio
+      # público o Google ignorará las canónicas.
+      - key: VITE_SITE_URL
+        value: https://acampamos.onrender.com
+
+    routes:
+      # Las 21 páginas existen como HTML de verdad y Render las sirve
+      # directamente. Esta regla solo actúa cuando no hay fichero: así
+      # cualquier URL inventada cae en la página 404 de la aplicación.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+    headers:
+      # Los ficheros de assets llevan hash en el nombre: caché para siempre.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+
+      # El service worker NUNCA se cachea, o los usuarios se quedan
+      # clavados en una versión antigua para siempre.
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache, no-store, must-revalidate
+
+      - path: /manifest.webmanifest
+        name: Cache-Control
+        value: public, max-age=3600
+
+      # El catálogo se actualiza una vez al mes: una hora de caché sobra.
+      - path: /datos/campings.json
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400

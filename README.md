@@ -18,7 +18,6 @@ npm run dev          # http://localhost:5173
 |---|---|
 | `npm run dev` | Servidor de desarrollo con recarga en caliente |
 | `npm run build` | Compila y prerenderiza las 21 páginas + sitemap y robots |
-| `npm run build:gh` | Igual, pero con la ruta base `/acampamos/` de GitHub Pages |
 | `npm run preview` | Sirve `dist/` para revisar la versión compilada |
 | `npm run datos` | Descarga los campings de OpenStreetMap y regenera el catálogo |
 | `npm run iconos` | Regenera los iconos de la PWA y el favicon |
@@ -101,10 +100,31 @@ VITE_SITE_URL=https://acampamos.es npm run build
   teselas del mapa que ya has visto se guardan según los usas (`src/sw.js`).
 - Cuando hay una versión nueva avisa con un botón en vez de recargar de golpe.
 
-## Despliegue
+## Despliegue en Render
 
-Cada `push` a `main` compila y publica en GitHub Pages con la acción `desplegar.yml`.
-Solo hay que activarlo una vez: **Settings → Pages → Source: GitHub Actions**.
+El repositorio incluye `render.yaml`, así que se puede crear como **Blueprint** y queda
+configurado solo. Si prefieres crearlo a mano (*New → Static Site*), estos son los valores:
+
+| Campo | Valor |
+|---|---|
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+| Variable `NODE_VERSION` | `22` |
+| Variable `VITE_SITE_URL` | la URL pública real, p. ej. `https://acampamos.onrender.com` |
+
+`render.yaml` deja además dos cosas importantes resueltas:
+
+- Una regla de *rewrite* a `/index.html` para las URLs que no existan, de modo que caigan en la
+  página 404 de la aplicación. Las 21 páginas reales se sirven como ficheros, no pasan por ahí.
+- Cabeceras de caché: `assets/` para siempre (llevan hash en el nombre), el catálogo una hora, y
+  **`sw.js` sin caché nunca**, que es lo que evita que la gente se quede clavada en una versión
+  antigua de la PWA.
+
+> `VITE_SITE_URL` tiene que coincidir con el dominio público: es lo que se escribe en las URLs
+> canónicas y en el sitemap. Si no coincide, Google ignora las canónicas.
+
+Si algún día lo sirves bajo un subdirectorio en vez de en la raíz, compila con
+`BASE_PATH=/subdirectorio/ npm run build`.
 
 ## Aviso sobre la normativa
 

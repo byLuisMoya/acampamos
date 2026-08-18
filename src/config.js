@@ -4,7 +4,7 @@
 export const SITIO = {
   nombre: "Acampamos",
   lema: "Campings y acampada libre en España",
-  url: (import.meta.env.VITE_SITE_URL || "https://byluismoya.github.io/acampamos").replace(/\/$/, ""),
+  url: (import.meta.env.VITE_SITE_URL || "https://acampamos.onrender.com").replace(/\/$/, ""),
   idioma: "es-ES",
   autor: "byLuisMoya"
 };

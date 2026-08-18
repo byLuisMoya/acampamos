@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite-ssg build && node scripts/generar_sitemap.mjs",
-    "build:gh": "BASE_PATH=/acampamos/ vite-ssg build && node scripts/generar_sitemap.mjs",
     "preview": "vite preview",
     "datos": "python3 scripts/actualizar_datos.py",
     "iconos": "python3 scripts/generar_iconos.py"
