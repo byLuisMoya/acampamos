@@ -40,8 +40,9 @@ onMounted(async () => {
     attribution: '© OpenStreetMap · <a href="https://opentopomap.org">OpenTopoMap</a>'
   });
 
+  /* Abajo a la izquierda: arriba a la derecha se solapaba con la ficha */
   L.control.layers({ "🗺️ Mapa normal": normal, "⛰️ Relieve y senderos": relieve }, null, {
-    position: "topright"
+    position: "topleft"
   }).addTo(m);
   L.control.scale({ imperial: false, position: "bottomright" }).addTo(m);
 

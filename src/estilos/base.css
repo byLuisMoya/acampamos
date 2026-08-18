@@ -259,7 +259,7 @@ a{ color: var(--verde); }
 /* ===================== FICHA DE DETALLE ===================== */
 .ficha{
   position:absolute; top:14px; right:14px; width:370px; max-height: calc(100% - 28px);
-  overflow-y:auto; z-index:800;
+  overflow-y:auto; z-index:1050;  /* por encima de los controles de Leaflet */
   background: var(--papel-alto); border:3px solid var(--verde); border-radius:20px;
   box-shadow: 0 14px 40px rgba(43,38,33,.25); padding:18px 18px 22px;
 }
@@ -282,7 +282,6 @@ a{ color: var(--verde); }
   padding:11px 12px; border-radius:12px; background:var(--verde); color:#fff; border-bottom:3px solid #1d3d26;
 }
 .accion.secundaria{ background:var(--mostaza); color:var(--tinta); border-bottom-color:#b07f18; }
-.accion.terciaria{ background:var(--papel); color:var(--verde); border:2px solid var(--verde); border-bottom-width:3px; }
 
 .caja-normativa{
   margin-top:14px; background:#FBEFDF; border:2px solid var(--terracota); border-radius:var(--radio); padding:12px;
@@ -495,22 +494,22 @@ a{ color: var(--verde); }
 
 /* Índice de comunidades autónomas */
 .rejilla-ccaa{ display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:12px; margin:18px 0; }
+/* Cada comunidad lleva el borde entero del color de su estado, y el mensaje
+   dentro en ese mismo tono */
 .tarjeta-ccaa{
-  --tono: var(--verde); --tono-suave: var(--verde-agua);
+  --tono: var(--verde); --tono-suave: var(--verde-agua); --tono-texto:#26502f;
   display:block; text-decoration:none; color:inherit;
-  background: var(--papel-alto); border:2px solid var(--borde); border-radius:var(--radio);
+  background: var(--papel-alto); border:2.5px solid var(--tono); border-radius:var(--radio);
   padding:13px 15px; transition:.15s;
 }
-.tarjeta-ccaa:hover{ transform: translateY(-2px); box-shadow: var(--sombra); border-color: var(--tono); }
-.tarjeta-ccaa.prohibida{ --tono: var(--terracota); --tono-suave:#FBEFDF; }
-.tarjeta-ccaa.regulada{ --tono: var(--mostaza); --tono-suave:#FBF0D6; }
-.tarjeta-ccaa h3{ font-family:var(--fuente-titulo); font-size:1.08rem; margin:0 0 7px; }
-
-/* El estado se lee como etiqueta de color, sin barra lateral */
+.tarjeta-ccaa:hover{
+  transform: translateY(-2px); box-shadow: var(--sombra); background: var(--tono-suave);
+}
+.tarjeta-ccaa.prohibida{ --tono: var(--terracota); --tono-suave:#FBEFDF; --tono-texto:#8f3f1c; }
+.tarjeta-ccaa.regulada{ --tono: var(--mostaza); --tono-suave:#FBF0D6; --tono-texto:#7a5a10; }
+.tarjeta-ccaa h3{ font-family:var(--fuente-titulo); font-size:1.08rem; margin:0 0 5px; }
 .tarjeta-ccaa p{
-  margin:0; font-size:.78rem; font-weight:700; line-height:1.3;
-  display:inline-block; padding:4px 10px; border-radius:999px;
-  background: var(--tono-suave); border:2px solid var(--tono); color: var(--tinta);
+  margin:0; font-size:.83rem; font-weight:700; line-height:1.35; color: var(--tono-texto);
 }
 
 /* Bloques de texto orientados a buscadores */

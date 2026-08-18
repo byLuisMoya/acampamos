@@ -83,7 +83,7 @@ useSeo({
         <li>
           <h2>3. Toca un punto del mapa</h2>
           <p>
-            Se abre una ficha con teléfono, web, dirección, servicios y botones para llegar hasta
+            Se abre una ficha con teléfono, web, dirección, servicios y un botón para llegar hasta
             allí: en Android abre Google Maps y en iPhone la app de Mapas. También te dice qué
             normativa de acampada se aplica en esa comunidad.
           </p>

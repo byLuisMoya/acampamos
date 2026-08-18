@@ -88,24 +88,6 @@ const comoLlegar = computed(() => {
     : `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(destino)}`;
 });
 
-const verEnMapa = computed(() => {
-  const s = props.sitio;
-  if (!s) return "";
-
-  if (esIOS.value) {
-    /* q + sll busca el nombre alrededor de esas coordenadas. Sin nombre, ll
-       fija el punto exacto y q se queda como etiqueta del pin. */
-    return nombreBuscable.value
-      ? `https://maps.apple.com/?q=${encodeURIComponent(consulta.value)}&sll=${s.lat},${s.lon}&z=16`
-      : `https://maps.apple.com/?ll=${s.lat},${s.lon}&q=${encodeURIComponent(s.nombre)}&z=16`;
-  }
-
-  /* /@lat,lon,z centra el mapa antes de buscar, así el nombre se resuelve en la
-     zona correcta aunque se repita en otra provincia. */
-  return nombreBuscable.value
-    ? `https://www.google.com/maps/search/${encodeURIComponent(consulta.value)}/@${s.lat},${s.lon},16z`
-    : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}`;
-});
 
 /* OpenStreetMap guarda aquí la categoría oficial de turismo (1 a 5),
    que no son opiniones de usuarios: conviene dejarlo claro. */
@@ -227,9 +209,6 @@ watch(
         rel="noopener"
         :href="`https://www.google.com/search?q=${encodeURIComponent(sitio.nombre + ' camping ' + (sitio.municipio || 'España'))}`"
       >🔎 Precios y opiniones</a>
-      <a class="accion terciaria" target="_blank" rel="noopener" :href="verEnMapa">
-        {{ esIOS ? "📍 Abrir en Mapas" : "📍 Ver en Google Maps" }}
-      </a>
     </div>
 
     <p v-if="!sitio.curado" class="corregir">
