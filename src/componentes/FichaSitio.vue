@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { etiquetaServicio, TIPOS } from "../config.js";
 import { ALIAS_CCAA, NORMATIVA_CCAA } from "../datos/normativa.js";
 
@@ -29,6 +29,43 @@ const sinDatos = computed(
 );
 
 const fichaNormativa = computed(() => (comunidad.value ? NORMATIVA_CCAA[comunidad.value] : null));
+
+/* En iPhone y iPad los enlaces de maps.apple.com abren la app de Mapas.
+   Se comprueba al montar porque durante el prerender no existe navigator. */
+const esIOS = ref(false);
+onMounted(() => {
+  esIOS.value =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+});
+
+const comoLlegar = computed(() => {
+  const { lat, lon } = props.sitio || {};
+  return esIOS.value
+    ? `https://maps.apple.com/?daddr=${lat},${lon}&dirflg=d`
+    : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+});
+
+const verEnMapa = computed(() => {
+  const s = props.sitio;
+  if (!s) return "";
+  return esIOS.value
+    ? `https://maps.apple.com/?ll=${s.lat},${s.lon}&q=${encodeURIComponent(s.nombre)}`
+    : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}`;
+});
+
+/* OpenStreetMap guarda aquí la categoría oficial de turismo (1 a 5),
+   que no son opiniones de usuarios: conviene dejarlo claro. */
+const categoria = computed(() => {
+  const bruto = props.sitio?.estrellas;
+  if (!bruto) return null;
+  const numero = Number(String(bruto).match(/^\s*(\d)/)?.[1]);
+  if (!numero || numero < 1 || numero > 5) return { texto: String(bruto), estimada: false };
+  return {
+    texto: "⭐".repeat(numero) + ` ${numero} ${numero === 1 ? "estrella" : "estrellas"}`,
+    estimada: /estimated/i.test(String(bruto))
+  };
+});
 
 /* La comunidad autónoma la sabemos de dos formas: las zonas curadas ya la
    traen, y para el resto se la preguntamos a Nominatim solo al abrir la ficha. */
@@ -101,7 +138,13 @@ watch(
         <template v-if="sitio.email">
           <dt>Email</dt><dd><a :href="`mailto:${sitio.email}`">{{ sitio.email }}</a></dd>
         </template>
-        <template v-if="sitio.estrellas"><dt>Categoría</dt><dd>{{ sitio.estrellas }} ⭐</dd></template>
+        <template v-if="categoria">
+          <dt>Categoría</dt>
+          <dd>
+            {{ categoria.texto }}<template v-if="categoria.estimada"> (estimada)</template>
+            <small class="apunte">categoría oficial de turismo, no opiniones de clientes</small>
+          </dd>
+        </template>
         <template v-if="sitio.capacidad"><dt>Plazas</dt><dd>{{ sitio.capacidad }}</dd></template>
         <template v-if="sitio.horario"><dt>Apertura</dt><dd>{{ sitio.horario }}</dd></template>
         <template v-if="sitio.tarifa"><dt>Tarifa</dt><dd>{{ sitio.tarifa }}</dd></template>
@@ -124,25 +167,24 @@ watch(
     </div>
 
     <div class="acciones">
-      <a
-        class="accion"
-        target="_blank"
-        rel="noopener"
-        :href="`https://www.google.com/maps/dir/?api=1&destination=${sitio.lat},${sitio.lon}`"
-      >🚗 Cómo llegar</a>
+      <a class="accion" target="_blank" rel="noopener" :href="comoLlegar">🚗 Cómo llegar</a>
       <a
         class="accion secundaria"
         target="_blank"
         rel="noopener"
         :href="`https://www.google.com/search?q=${encodeURIComponent(sitio.nombre + ' camping ' + (sitio.municipio || 'España'))}`"
       >🔎 Precios y opiniones</a>
-      <a
-        class="accion terciaria"
-        target="_blank"
-        rel="noopener"
-        :href="`https://www.openstreetmap.org/?mlat=${sitio.lat}&mlon=${sitio.lon}#map=16/${sitio.lat}/${sitio.lon}`"
-      >🗺️ Ver en OSM</a>
+      <a class="accion terciaria" target="_blank" rel="noopener" :href="verEnMapa">
+        {{ esIOS ? "📍 Abrir en Mapas" : "📍 Ver en Google Maps" }}
+      </a>
     </div>
+
+    <p v-if="!sitio.curado" class="corregir">
+      ¿Algún dato mal?
+      <a :href="`https://www.openstreetmap.org/?mlat=${sitio.lat}&mlon=${sitio.lon}#map=17/${sitio.lat}/${sitio.lon}`"
+         target="_blank" rel="noopener">Corrígelo en OpenStreetMap</a>
+      y lo verá todo el mundo.
+    </p>
 
     <div class="caja-normativa">
       <h3>📜 Normativa de acampada en esta zona</h3>
@@ -163,6 +205,21 @@ watch(
 </template>
 
 <style scoped>
+.apunte {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--tinta-suave);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.corregir {
+  font-size: 0.8rem;
+  color: var(--tinta-suave);
+  text-align: center;
+  margin: 12px 0 0;
+}
+
 .nota-curada {
   font-size: 0.84rem;
   background: #fbf0d6;

@@ -301,15 +301,30 @@ a{ color: var(--verde); }
 .entradilla{ font-size:1.05rem; line-height:1.6; max-width:70ch; }
 
 .tarjetas-basicas{ display:grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap:14px; margin:18px 0; }
+
+/* El color va en la insignia del emoji, no en un borde lateral */
 .tarjeta{
-  background: var(--papel-alto); border:2px solid var(--borde); border-left:8px solid var(--verde-claro);
-  border-radius:var(--radio); padding:14px 16px; box-shadow: var(--sombra);
+  --tono: var(--verde);
+  --tono-suave: var(--verde-agua);
+  background: var(--papel-alto); border:2px solid var(--borde);
+  border-radius:var(--radio); padding:15px 16px; box-shadow: var(--sombra);
 }
-.tarjeta h3{ font-family:var(--fuente-titulo); font-size:1.1rem; margin:0 0 6px; }
+.tarjeta h3{
+  font-family:var(--fuente-titulo); font-size:1.1rem; margin:0 0 8px;
+  display:flex; align-items:center; gap:10px; line-height:1.25;
+}
 .tarjeta p{ margin:0; font-size:.94rem; line-height:1.55; }
-.tarjeta.roja{ border-left-color: var(--terracota); }
-.tarjeta.amarilla{ border-left-color: var(--mostaza); }
-.tarjeta.azul{ border-left-color: var(--cielo); }
+
+.insignia{
+  flex:0 0 auto; width:38px; height:38px; border-radius:50%;
+  display:grid; place-items:center; font-size:1.2rem; line-height:1;
+  background: var(--tono-suave); box-shadow: inset 0 0 0 2px var(--tono);
+}
+
+.tarjeta.tono-terracota{ --tono: var(--terracota); --tono-suave:#FBEFDF; }
+.tarjeta.tono-mostaza{ --tono: var(--mostaza); --tono-suave:#FBF0D6; }
+.tarjeta.tono-cielo{ --tono: var(--cielo); --tono-suave:#E4EEF4; }
+.tarjeta.tono-tierra{ --tono: var(--tierra); --tono-suave:#F3E7DD; }
 
 .selector-ccaa{
   display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:22px 0 14px;
@@ -435,16 +450,22 @@ a{ color: var(--verde); }
 /* Índice de comunidades autónomas */
 .rejilla-ccaa{ display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:12px; margin:18px 0; }
 .tarjeta-ccaa{
+  --tono: var(--verde); --tono-suave: var(--verde-agua);
   display:block; text-decoration:none; color:inherit;
   background: var(--papel-alto); border:2px solid var(--borde); border-radius:var(--radio);
-  padding:13px 15px; transition:.15s; border-left:8px solid var(--verde-claro);
+  padding:13px 15px; transition:.15s;
 }
-.tarjeta-ccaa:hover{ transform: translateY(-2px); box-shadow: var(--sombra); border-color: var(--verde-claro); }
-.tarjeta-ccaa.prohibida{ border-left-color: var(--terracota); }
-.tarjeta-ccaa.regulada{ border-left-color: var(--mostaza); }
-.tarjeta-ccaa.permitida{ border-left-color: var(--verde); }
-.tarjeta-ccaa h3{ font-family:var(--fuente-titulo); font-size:1.08rem; margin:0 0 4px; }
-.tarjeta-ccaa p{ margin:0; font-size:.83rem; color:var(--tinta-suave); line-height:1.4; }
+.tarjeta-ccaa:hover{ transform: translateY(-2px); box-shadow: var(--sombra); border-color: var(--tono); }
+.tarjeta-ccaa.prohibida{ --tono: var(--terracota); --tono-suave:#FBEFDF; }
+.tarjeta-ccaa.regulada{ --tono: var(--mostaza); --tono-suave:#FBF0D6; }
+.tarjeta-ccaa h3{ font-family:var(--fuente-titulo); font-size:1.08rem; margin:0 0 7px; }
+
+/* El estado se lee como etiqueta de color, sin barra lateral */
+.tarjeta-ccaa p{
+  margin:0; font-size:.78rem; font-weight:700; line-height:1.3;
+  display:inline-block; padding:4px 10px; border-radius:999px;
+  background: var(--tono-suave); border:2px solid var(--tono); color: var(--tinta);
+}
 
 /* Bloques de texto orientados a buscadores */
 .bloque-seo{ margin-top:30px; }

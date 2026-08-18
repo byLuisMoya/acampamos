@@ -128,8 +128,8 @@ useSeo({
             organismo gestor.
           </p>
           <div class="tarjetas-basicas">
-            <article v-for="z in zonas" :key="z.id" class="tarjeta amarilla">
-              <h3>{{ z.nombre }}</h3>
+            <article v-for="z in zonas" :key="z.id" class="tarjeta tono-mostaza">
+              <h3><span class="insignia" aria-hidden="true">🏕️</span>{{ z.nombre }}</h3>
               <p><strong>{{ z.municipio }}</strong> · {{ z.gestor }}</p>
               <p style="margin-top: 6px">{{ z.nota }}</p>
             </article>

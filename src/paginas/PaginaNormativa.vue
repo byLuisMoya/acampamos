@@ -13,7 +13,7 @@ const ETIQUETA = {
   permitida: "✅ Zonas gratuitas con permiso"
 };
 
-const colores = ["", "roja", "amarilla", "azul"];
+const tonos = ["", "tono-terracota", "tono-mostaza", "tono-cielo"];
 
 useSeo({
   titulo: "Normativa de acampada libre en España por comunidad autónoma",
@@ -58,8 +58,8 @@ useSeo({
 
       <h2 class="titulo-seccion">Las 6 reglas que valen en toda España</h2>
       <div class="tarjetas-basicas">
-        <article v-for="(r, i) in NORMATIVA_GENERAL" :key="r.titulo" class="tarjeta" :class="colores[i % 4]">
-          <h3>{{ r.icono }} {{ r.titulo }}</h3>
+        <article v-for="(r, i) in NORMATIVA_GENERAL" :key="r.titulo" class="tarjeta" :class="tonos[i % 4]">
+          <h3><span class="insignia" aria-hidden="true">{{ r.icono }}</span>{{ r.titulo }}</h3>
           <p>{{ r.texto }}</p>
         </article>
       </div>

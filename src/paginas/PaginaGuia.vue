@@ -28,7 +28,7 @@ const preguntas = [
   },
   {
     p: "¿Los datos del mapa son fiables?",
-    r: "Los campings vienen de OpenStreetMap, que es una base de datos abierta y muy completa, pero puede tener errores o datos desactualizados. Cada ficha tiene un botón para verlo en OpenStreetMap y corregirlo. Las zonas de acampada oficiales las mantenemos a mano y su ubicación es aproximada."
+    r: "Los campings vienen de OpenStreetMap, que es una base de datos abierta y muy completa, pero puede tener errores o datos desactualizados. Cada ficha tiene un enlace para corregirlo en OpenStreetMap. Las zonas de acampada oficiales las mantenemos a mano y su ubicación es aproximada."
   }
 ];
 
@@ -83,8 +83,9 @@ useSeo({
         <li>
           <h2>3. Toca un punto del mapa</h2>
           <p>
-            Se abre una ficha con teléfono, web, dirección, servicios y un botón para abrir la ruta
-            en Google Maps. También te dice qué normativa de acampada se aplica en esa comunidad.
+            Se abre una ficha con teléfono, web, dirección, servicios y botones para llegar hasta
+            allí: en Android abre Google Maps y en iPhone la app de Mapas. También te dice qué
+            normativa de acampada se aplica en esa comunidad.
           </p>
         </li>
         <li>
@@ -107,23 +108,23 @@ useSeo({
       <h2 class="titulo-seccion">🏕️ Acampada, vivac y pernocta: no son lo mismo</h2>
       <div class="tarjetas-basicas">
         <article class="tarjeta">
-          <h3>⛺ Acampada</h3>
+          <h3><span class="insignia" aria-hidden="true">⛺</span>Acampada</h3>
           <p>
             Montar tienda, toldo, mesas o sillas y quedarte, normalmente más de una noche o en
             horario diurno. <strong>Es lo que suele estar prohibido</strong> fuera de campings y
             zonas habilitadas.
           </p>
         </article>
-        <article class="tarjeta roja">
-          <h3>🌙 Vivac</h3>
+        <article class="tarjeta tono-terracota">
+          <h3><span class="insignia" aria-hidden="true">🌙</span>Vivac</h3>
           <p>
             Dormir al raso o con una tienda pequeña que montas al anochecer y recoges al amanecer,
             normalmente en alta montaña. <strong>Algunas comunidades lo permiten</strong> por encima
             de cierta altitud.
           </p>
         </article>
-        <article class="tarjeta azul">
-          <h3>🚐 Pernocta en autocaravana</h3>
+        <article class="tarjeta tono-cielo">
+          <h3><span class="insignia" aria-hidden="true">🚐</span>Pernocta en autocaravana</h3>
           <p>
             Dormir dentro del vehículo aparcado legalmente <strong>no es acampar</strong>. Sí lo es
             si sacas patas estabilizadoras, toldo, sillas o mesa: ahí pasas a estar acampando.
