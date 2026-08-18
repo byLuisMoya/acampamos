@@ -1,12 +1,24 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 
 /* Instalación como app (PWA): Chrome y Edge avisan con este evento;
    en iOS se instala desde Compartir → Añadir a pantalla de inicio. */
 const puedeInstalar = ref(false);
 let evento = null;
 
+/* La cabecera cambia de alto según quepan las pestañas en una o dos líneas.
+   Publicamos su alto real para que la hoja de la lista, al ampliarse, no
+   quede escondida debajo. */
+const cabecera = ref(null);
+let observador = null;
+
 onMounted(() => {
+  observador = new ResizeObserver(([entrada]) => {
+    const alto = Math.round(entrada.target.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--alto-cabecera", alto + "px");
+  });
+  observador.observe(cabecera.value);
+
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     evento = e;
@@ -16,6 +28,8 @@ onMounted(() => {
     puedeInstalar.value = false;
   });
 });
+
+onBeforeUnmount(() => observador?.disconnect());
 
 async function instalar() {
   if (!evento) return;
@@ -27,7 +41,7 @@ async function instalar() {
 </script>
 
 <template>
-  <header class="cabecera">
+  <header ref="cabecera" class="cabecera">
     <router-link class="marca" to="/">
       <span class="marca-icono" aria-hidden="true">
         <svg viewBox="0 0 48 48" width="34" height="34">

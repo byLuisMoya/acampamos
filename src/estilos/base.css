@@ -23,6 +23,7 @@
   --radio:      16px;
 
   --cabecera-h: 68px;
+  --alto-cabecera: 68px;  /* alto real, lo mide la cabecera al montarse */
   --pie-h:      auto;
 
   --fuente-titulo: "Fraunces", Georgia, "Times New Roman", serif;
@@ -351,7 +352,7 @@ a{ color: var(--verde); }
   border-top:2px dashed var(--borde); padding-top:12px; }
 .fila:first-child{ border-top:0; padding-top:0; }
 .fila .ico{ font-size:1.5rem; }
-.fila h4{ margin:0 0 3px; font-size:.98rem; }
+.fila h2, .fila h4{ margin:0 0 3px; font-size:.98rem; font-family:var(--fuente-titulo); color:var(--verde); }
 .fila p{ margin:0; font-size:.93rem; line-height:1.55; }
 
 .lista-consejos{ padding-left:0; list-style:none; display:grid; gap:10px; }
@@ -362,7 +363,7 @@ a{ color: var(--verde); }
 
 .pasos{ list-style:none; counter-reset:p; padding:0; display:grid; gap:14px; }
 .pasos li{ background:var(--papel-alto); border:2px solid var(--borde); border-radius:var(--radio); padding:14px 16px; }
-.pasos h3{ font-family:var(--fuente-titulo); margin:0 0 6px; font-size:1.15rem; color:var(--verde); }
+.pasos h2, .pasos h3{ font-family:var(--fuente-titulo); margin:0 0 6px; font-size:1.15rem; color:var(--verde); }
 .pasos p{ margin:0; line-height:1.55; }
 
 .aviso{
@@ -394,11 +395,52 @@ a{ color: var(--verde); }
   /* el panel pasa a ser una hoja inferior desplegable */
   .panel{
     position:fixed; left:0; right:0; bottom:0; width:auto; flex:none; z-index:1100;
-    max-height: 72%; border-right:0; border-top:3px solid var(--verde);
+    height: 68dvh; max-height: 68dvh;
+    border-right:0; border-top:3px solid var(--verde);
     border-radius: 20px 20px 0 0; transform: translateY(100%);
-    transition: transform .25s ease; box-shadow: 0 -10px 30px rgba(43,38,33,.2);
+    transition: transform .25s ease, height .25s ease, max-height .25s ease;
+    box-shadow: 0 -10px 30px rgba(43,38,33,.2);
   }
   .panel.abierto{ transform: translateY(0); }
+
+  /* Ampliada ocupa toda la pantalla: es donde de verdad se explora la lista */
+  .panel.expandido{
+    height: calc(100dvh - var(--alto-cabecera, 60px));
+    max-height: calc(100dvh - var(--alto-cabecera, 60px));
+    border-radius: 0;
+  }
+
+  .asa-panel{
+    position:relative; display:flex; align-items:center; justify-content:center;
+    padding:8px 12px 6px; border-bottom:2px solid var(--borde);
+    background: var(--verde-agua); border-radius: 18px 18px 0 0; flex:0 0 auto;
+  }
+  .panel.expandido .asa-panel{ border-radius:0; }
+
+  /* Ampliada, los filtros se apartan para que la lista ocupe todo.
+     Vuelven al pulsar "Reducir". */
+  .panel.expandido .filtros{ display:none; }
+
+  .asa-boton{
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    background:none; border:0; cursor:pointer; padding:4px 10px;
+    font-family:var(--fuente-texto); font-weight:800; font-size:.76rem; color:var(--verde);
+  }
+  .asa-barra{ width:44px; height:5px; border-radius:999px; background: var(--verde-claro); }
+
+  .asa-cerrar{
+    position:absolute; right:12px; top:50%; transform:translateY(-50%);
+    background: var(--papel-alto); border:2px solid var(--verde); color:var(--verde);
+    border-radius:999px; padding:8px 16px; cursor:pointer;
+    font-family:var(--fuente-texto); font-weight:800; font-size:.88rem; white-space:nowrap;
+  }
+  .asa-cerrar:active{ background: var(--verde); color: var(--papel); }
+
+  /* Con la hoja abierta, el buscador y los filtros ocupan lo justo
+     para que la lista se lleve el espacio */
+  .panel-buscador{ padding:10px 12px; }
+  .filtros{ padding:10px 12px; }
+  .lista-pie{ padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   .zona-mapa{ position:absolute; inset:0; }
   .boton-flotante{ display:block; }
   .leyenda{ left:8px; bottom:76px; font-size:.74rem; padding:8px 10px; }
@@ -431,11 +473,15 @@ a{ color: var(--verde); }
 .instalar:active{ transform: translateY(1px); border-bottom-width:2px; }
 
 /* Aviso de contenido actualizado (service worker) */
+/* Centrado con left/right en vez de left:50%: si no, solo dispone de media
+   pantalla y en móvil el texto se parte en tres líneas. */
 .aviso-sw{
-  position:fixed; left:50%; transform:translateX(-50%); bottom:16px; z-index:3000;
+  position:fixed; left:12px; right:12px; bottom:16px; z-index:3000;
+  width:max-content; max-width:calc(100% - 24px); margin-inline:auto;
   background: var(--tinta); color: var(--papel); border-radius:999px;
-  padding:11px 18px; font-weight:700; font-size:.9rem; box-shadow: var(--sombra);
-  display:flex; align-items:center; gap:12px;
+  padding:10px 12px 10px 18px; font-weight:700; font-size:.9rem;
+  box-shadow: var(--sombra);
+  display:flex; align-items:center; gap:12px; white-space:nowrap;
 }
 .aviso-sw button{
   background: var(--mostaza); color: var(--tinta); border:0; border-radius:999px;
@@ -518,6 +564,11 @@ a{ color: var(--verde); }
 /* Respeta a quien prefiere menos movimiento */
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{ animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
+
+/* La cabecera de la hoja solo tiene sentido en móvil */
+@media (min-width: 901px){
+  .asa-panel{ display:none; }
 }
 
 /* Texto solo para lectores de pantalla */

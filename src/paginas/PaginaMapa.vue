@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, shallowRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import MapaLeaflet from "../componentes/MapaLeaflet.vue";
 import PanelBusqueda from "../componentes/PanelBusqueda.vue";
 import FichaSitio from "../componentes/FichaSitio.vue";
@@ -17,14 +17,52 @@ const objetivo = shallowRef(null);
 const centro = ref(MAPA.centroEspana);
 const limites = shallowRef(null);
 const panelAbierto = ref(false);
+const panelExpandido = ref(false);
 const mensaje = ref("Cargando el mapa de España…");
 
+/* --- Botón atrás del móvil ---------------------------------------------
+   En móvil la lista y la ficha son hojas que tapan el mapa. Lo natural es
+   que el botón atrás las cierre en vez de sacarte de la web, así que al
+   abrir una añadimos una entrada al historial y la consumimos al cerrar. */
+const esMovil = () => window.matchMedia("(max-width: 900px)").matches;
+let entradaEnHistorial = false;
+let ignorarVuelta = false;
+
+function abrirCapa() {
+  if (entradaEnHistorial || !esMovil()) return;
+  entradaEnHistorial = true;
+  history.pushState({ acampamosCapa: true }, "");
+}
+
+function soltarCapa() {
+  if (!entradaEnHistorial) return;
+  entradaEnHistorial = false;
+  ignorarVuelta = true;
+  history.back();
+}
+
+function alVolverAtras() {
+  if (ignorarVuelta) {
+    ignorarVuelta = false;
+    return;
+  }
+  entradaEnHistorial = false;
+  panelAbierto.value = false;
+  seleccionado.value = null;
+}
+
 onMounted(() => {
+  window.addEventListener("popstate", alVolverAtras);
   cargar().then(() => {
     mensaje.value = error.value
       ? "No se ha podido cargar el catálogo: mostrando unos pocos sitios de ejemplo."
       : `${sitios.value.length.toLocaleString("es-ES")} campings y zonas en toda España.`;
   });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("popstate", alVolverAtras);
+  if (entradaEnHistorial) entradaEnHistorial = false;
 });
 
 /* --- Filtrado --- */
@@ -68,9 +106,31 @@ const resultados = computed(() => {
 
 /* --- Acciones --- */
 function seleccionar(sitio) {
+  /* Al elegir un camping el mapa vuela hasta él y la lista se cierra:
+     las dos hojas no se solapan nunca. */
+  panelAbierto.value = false;
+  panelExpandido.value = false;
   seleccionado.value = sitio;
   objetivo.value = { lat: sitio.lat, lon: sitio.lon, zoom: 14 };
+  abrirCapa();
+}
+
+function alternarLista() {
+  if (panelAbierto.value) return cerrarLista();
+  seleccionado.value = null;
+  panelAbierto.value = true;
+  abrirCapa();
+}
+
+function cerrarLista() {
   panelAbierto.value = false;
+  panelExpandido.value = false;
+  soltarCapa();
+}
+
+function cerrarFicha() {
+  seleccionado.value = null;
+  soltarCapa();
 }
 
 function alMover({ centro: c, limites: l }) {
@@ -157,10 +217,12 @@ useSeo({
       :total="filtrados.length"
       :estado="mensaje"
       :cargando="cargando"
+      v-model:expandido="panelExpandido"
       :abierto="panelAbierto"
       @seleccionar="seleccionar"
       @buscar-lugar="buscarLugar"
       @cerca="cerca"
+      @cerrar="cerrarLista"
     />
 
     <div class="zona-mapa">
@@ -173,12 +235,12 @@ useSeo({
         </span>
       </div>
 
-      <button class="boton-flotante" @click="panelAbierto = !panelAbierto">
-        {{ panelAbierto ? "🗺️ Ver mapa" : "📋 Ver lista" }}
+      <button v-if="!panelAbierto" class="boton-flotante" @click="alternarLista">
+        📋 Ver lista
       </button>
     </div>
 
-    <FichaSitio :sitio="seleccionado" @cerrar="seleccionado = null" />
+    <FichaSitio :sitio="seleccionado" @cerrar="cerrarFicha" />
 
     <!-- El mapa es la página entera, así que el encabezado va oculto a la vista
          pero disponible para lectores de pantalla y buscadores. -->

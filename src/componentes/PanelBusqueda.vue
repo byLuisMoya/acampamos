@@ -12,6 +12,10 @@ const props = defineProps({
 
 const emit = defineEmits(["seleccionar", "buscarLugar", "cerca", "cerrar"]);
 
+/* En móvil la lista es una hoja que sube desde abajo: puede ocupar dos
+   tercios de la pantalla o toda, y se amplía sola al empezar a explorarla. */
+const expandido = defineModel("expandido", { default: false });
+
 const tipos = defineModel("tipos", { default: () => ({ pago: true, libre: true, autocaravanas: true }) });
 const servicios = defineModel("servicios", { default: () => [] });
 const texto = defineModel("texto", { default: "" });
@@ -42,11 +46,34 @@ async function buscarLugar() {
 }
 
 const distancia = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`);
+
+/* Si empiezas a bajar por la lista, damos por hecho que quieres verla entera */
+function alDesplazar(evento) {
+  if (!expandido.value && evento.target.scrollTop > 24) expandido.value = true;
+}
 const hayFiltros = computed(() => servicios.value.length > 0 || texto.value !== "");
 </script>
 
 <template>
-  <aside class="panel" :class="{ abierto }">
+  <aside class="panel" :class="{ abierto, expandido }">
+    <!-- Solo se ve en móvil: sin esto la hoja tapaba el botón del mapa
+         y no había manera de cerrarla. -->
+    <div class="asa-panel">
+      <button
+        class="asa-boton"
+        :aria-label="expandido ? 'Reducir la lista' : 'Ampliar la lista a pantalla completa'"
+        :aria-expanded="expandido"
+        @click="expandido = !expandido"
+      >
+        <span class="asa-barra" aria-hidden="true"></span>
+        <span class="asa-texto">{{ expandido ? "Reducir" : "Ampliar" }}</span>
+      </button>
+
+      <button class="asa-cerrar" aria-label="Cerrar la lista y volver al mapa" @click="emit('cerrar')">
+        ✕ Cerrar
+      </button>
+    </div>
+
     <div class="panel-buscador">
       <div class="campo-busqueda">
         <span aria-hidden="true">🔍</span>
@@ -93,7 +120,7 @@ const hayFiltros = computed(() => servicios.value.length > 0 || texto.value !== 
 
     <p class="panel-estado" :class="{ cargando }" aria-live="polite">{{ estado }}</p>
 
-    <ul class="lista">
+    <ul class="lista" @scroll.passive="alDesplazar">
       <li v-for="r in resultados" :key="r.sitio.id" @click="emit('seleccionar', r.sitio)">
         <span class="emoji" aria-hidden="true">{{ TIPOS[r.sitio.tipo].icono }}</span>
         <div>

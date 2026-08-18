@@ -89,7 +89,7 @@ useSeo({
             <div v-for="fila in ccaa.filas" :key="fila[1]" class="fila">
               <div class="ico" aria-hidden="true">{{ fila[0] }}</div>
               <div>
-                <h2 style="margin: 0 0 3px; font-size: 1rem">{{ fila[1] }}</h2>
+                <h2>{{ fila[1] }}</h2>
                 <p>{{ fila[2] }}</p>
               </div>
             </div>
