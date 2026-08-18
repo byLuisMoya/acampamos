@@ -39,18 +39,71 @@ onMounted(() => {
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 });
 
+/*
+  Coordenadas contra nombre
+  -------------------------
+  Las coordenadas de OpenStreetMap caen dentro del recinto, pero pueden quedar a
+  unos metros de la entrada. Si el sitio tiene nombre es mejor dejar que Google o
+  Apple lo resuelvan con su propia ficha: ahí está la entrada buena, además de
+  fotos, horarios y reseñas. Con coordenadas sueltas Google solo pinta un pin,
+  sin información del lugar.
+
+  Los sitios sin nombre y las zonas de acampada curadas siguen yendo por
+  coordenadas, que es lo único fiable que tenemos de ellos.
+*/
+const NOMBRE_GENERICO = /sin nombre/i;
+
+const nombreBuscable = computed(() => {
+  const s = props.sitio;
+  if (!s || s.curado || NOMBRE_GENERICO.test(s.nombre)) return "";
+  return s.nombre;
+});
+
+/* Todo lo que ayude a situar el sitio: calle, código postal y municipio.
+   OpenStreetMap da el municipio como "Ciudad · Provincia" y con comas queda
+   mejor como texto de búsqueda. */
+const lugar = computed(() => {
+  const s = props.sitio;
+  if (!s) return "";
+  return [s.direccion, s.cp, (s.municipio || "").replace(/\s*·\s*/g, ", ")]
+    .filter(Boolean)
+    .join(", ");
+});
+
+const consulta = computed(() => [nombreBuscable.value, lugar.value].filter(Boolean).join(", "));
+
+/* Para navegar solo nos fiamos del nombre si además sabemos dónde cae. El
+   código postal ya desambigua en España; sin nada de eso, un nombre repetido
+   podría mandarte a otra provincia, así que vamos por coordenadas. */
+const navegarPorNombre = computed(() =>
+  Boolean(nombreBuscable.value && (props.sitio?.municipio || props.sitio?.cp))
+);
+
 const comoLlegar = computed(() => {
-  const { lat, lon } = props.sitio || {};
+  const s = props.sitio;
+  if (!s) return "";
+  const destino = navegarPorNombre.value ? `${consulta.value}, España` : `${s.lat},${s.lon}`;
   return esIOS.value
-    ? `https://maps.apple.com/?daddr=${lat},${lon}&dirflg=d`
-    : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+    ? `https://maps.apple.com/?daddr=${encodeURIComponent(destino)}&dirflg=d`
+    : `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(destino)}`;
 });
 
 const verEnMapa = computed(() => {
   const s = props.sitio;
   if (!s) return "";
-  return esIOS.value
-    ? `https://maps.apple.com/?ll=${s.lat},${s.lon}&q=${encodeURIComponent(s.nombre)}`
+
+  if (esIOS.value) {
+    /* q + sll busca el nombre alrededor de esas coordenadas. Sin nombre, ll
+       fija el punto exacto y q se queda como etiqueta del pin. */
+    return nombreBuscable.value
+      ? `https://maps.apple.com/?q=${encodeURIComponent(consulta.value)}&sll=${s.lat},${s.lon}&z=16`
+      : `https://maps.apple.com/?ll=${s.lat},${s.lon}&q=${encodeURIComponent(s.nombre)}&z=16`;
+  }
+
+  /* /@lat,lon,z centra el mapa antes de buscar, así el nombre se resuelve en la
+     zona correcta aunque se repita en otra provincia. */
+  return nombreBuscable.value
+    ? `https://www.google.com/maps/search/${encodeURIComponent(consulta.value)}/@${s.lat},${s.lon},16z`
     : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}`;
 });
 
