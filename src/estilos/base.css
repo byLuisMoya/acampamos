@@ -108,7 +108,7 @@ a{ color: var(--verde); }
 
 /* ===================== PANEL LATERAL ===================== */
 .panel{
-  width: 380px; flex:0 0 380px;
+  width: 420px; flex:0 0 420px;
   display:flex; flex-direction:column; min-height:0;
   background: var(--papel-alto);
   border-right:2px solid var(--borde);
@@ -145,6 +145,7 @@ a{ color: var(--verde); }
   padding:9px 11px; font-weight:700; font-size:.95rem; transition:.15s;
 }
 .chip input{ accent-color: var(--verde); width:18px; height:18px; }
+.chip-corto{ display:none; }
 .chip:hover{ border-color: var(--verde-claro); }
 .chip-pago:has(input:checked){ background:#E7EFE3; border-color:var(--verde); }
 .chip-libre:has(input:checked){ background:#FBEFDF; border-color:var(--terracota); }
@@ -171,32 +172,81 @@ a{ color: var(--verde); }
 }
 
 /* ---- estado + lista ---- */
+/* Una sola banda para el aviso y el recuento: antes eran dos franjas
+   (arriba y abajo) que se comían el alto que necesita la lista. */
 .panel-estado{
-  padding:10px 14px; font-size:.88rem; font-weight:700; color:var(--tinta-suave);
-  background: var(--verde-agua); border-bottom:2px solid var(--borde);
+  padding:8px 14px; background: var(--verde-agua);
+  border-bottom:2px solid var(--borde); flex:0 0 auto;
 }
-.panel-estado.cargando::after{ content:" ⛺"; animation: brinca 1s infinite; display:inline-block; }
+.panel-estado-texto{ margin:0; font-size:.88rem; font-weight:700; color:var(--tinta); }
+.panel-recuento{ margin:2px 0 0; font-size:.76rem; color:var(--tinta-suave); }
+.panel-recuento strong{ color:var(--verde); }
+.panel-estado.cargando .panel-estado-texto::after{
+  content:" ⛺"; animation: brinca 1s infinite; display:inline-block;
+}
 @keyframes brinca{ 50%{ transform: translateY(-4px);} }
 
-.lista{ list-style:none; margin:0; padding:8px; overflow-y:auto; flex:1 1 auto; min-height:0; }
+.lista{
+  list-style:none; margin:0; padding:10px;
+  display:grid; gap:10px; align-content:start;
+  overflow-y:auto; flex:1 1 auto; min-height:0;
+  -webkit-overflow-scrolling:touch;
+}
 .lista li{
   border:2px solid var(--borde); border-radius:var(--radio); background:var(--papel);
-  padding:10px 12px; margin-bottom:8px; cursor:pointer; transition:.12s;
-  display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:start;
+  padding:12px; cursor:pointer; transition:.12s;
+  display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center;
 }
-.lista li:hover{ border-color:var(--verde-claro); transform: translateX(2px); box-shadow: var(--sombra); }
-.lista li .emoji{ font-size:1.4rem; line-height:1.2; }
-.lista li h3, .lista li h4{ margin:0 0 2px; font-family:var(--fuente-titulo); font-size:1.02rem; font-weight:700; }
-.lista li p{ margin:0; font-size:.83rem; color:var(--tinta-suave); }
-.lista li .dist{ font-weight:800; color:var(--tierra); }
+.lista li:hover{ border-color:var(--verde-claro); box-shadow: var(--sombra); }
+.lista li:has(.lista-nombre:focus-visible){ border-color:var(--verde); box-shadow: var(--sombra); }
 
-.lista-pie{ margin:0; padding:8px 14px; font-size:.78rem; color:var(--tinta-suave); border-top:2px solid var(--borde); }
+/* El icono en su medallón del color de cada tipo: se distinguen de un vistazo */
+.lista-icono{
+  width:46px; height:46px; border-radius:14px; display:grid; place-items:center;
+  font-size:1.5rem; background:var(--verde-agua); border:2px solid var(--borde);
+}
+.lista-icono.pago{ background:#E7EFE3; border-color:var(--verde); }
+.lista-icono.libre{ background:#FBEFDF; border-color:var(--terracota); }
+.lista-icono.autocaravanas{ background:#E4EEF4; border-color:var(--cielo); }
+
+.lista-datos{ min-width:0; }
+.lista li h3, .lista li h4{
+  margin:0 0 5px; font-family:var(--fuente-titulo);
+  font-size:1.1rem; font-weight:700; line-height:1.25;
+}
+.lista-nombre{
+  font:inherit; color:inherit; background:none; border:0; padding:0;
+  text-align:left; cursor:pointer;
+}
+.lista li p{ margin:0; font-size:.84rem; color:var(--tinta-suave); }
+
+.lista-meta{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.lista-lugar{ font-weight:700; }
+.lista-lugar::before{ content:"📍 "; }
+
+.lista li .lista-servicios{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:7px; }
+.servicio-punto{
+  width:24px; height:24px; border-radius:8px; display:grid; place-items:center;
+  font-size:.82rem; background:var(--papel-alto); border:1px solid var(--borde);
+}
+.servicio-mas{ font-size:.74rem; font-weight:800; color:var(--tinta-suave); }
+
+.lista-lado{ display:flex; flex-direction:column; align-items:center; gap:2px; }
+.lista li .dist{
+  font-weight:800; font-size:.8rem; color:var(--tierra); white-space:nowrap;
+  background:#F6EDE3; border-radius:999px; padding:4px 9px;
+}
+.lista-flecha{ color:var(--verde-claro); font-size:1.4rem; line-height:1; font-weight:700; }
+
+.lista-vacia{ cursor:default; grid-template-columns:auto 1fr; }
+.lista-vacia:hover{ border-color:var(--borde); box-shadow:none; }
 
 /* etiquetas de tipo */
-.tag{ display:inline-block; font-size:.72rem; font-weight:800; padding:2px 8px; border-radius:999px; }
+.tag{ display:inline-block; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:999px; }
 .tag.pago{ background:var(--verde); color:#fff; }
 .tag.libre{ background:var(--terracota); color:#fff; }
-.tag.auto{ background:var(--cielo); color:#fff; }
+/* «auto» lo usa la guía; «autocaravanas» es la clave real de los sitios */
+.tag.auto, .tag.autocaravanas{ background:var(--cielo); color:#fff; }
 
 /* ===================== MAPA ===================== */
 .zona-mapa{ position:relative; flex:1 1 auto; min-width:0; }
@@ -394,7 +444,7 @@ a{ color: var(--verde); }
   /* el panel pasa a ser una hoja inferior desplegable */
   .panel{
     position:fixed; left:0; right:0; bottom:0; width:auto; flex:none; z-index:1100;
-    height: 68dvh; max-height: 68dvh;
+    height: 78dvh; max-height: 78dvh;
     border-right:0; border-top:3px solid var(--verde);
     border-radius: 20px 20px 0 0; transform: translateY(100%);
     transition: transform .25s ease, height .25s ease, max-height .25s ease;
@@ -439,7 +489,19 @@ a{ color: var(--verde); }
      para que la lista se lleve el espacio */
   .panel-buscador{ padding:10px 12px; }
   .filtros{ padding:10px 12px; }
-  .lista-pie{ padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .filtros-titulo{ margin-bottom:6px; font-size:.78rem; }
+
+  /* Los tres tipos en una fila de pastillas cortas: ocupan una línea en vez
+     de tres y ese hueco se lo lleva la lista de resultados. */
+  .chips-tipo{ flex-direction:row; flex-wrap:wrap; gap:6px; }
+  .chip{ padding:8px 11px; gap:7px; font-size:.88rem; }
+  .chip input{ width:16px; height:16px; }
+  .chip-largo{ display:none; }
+  .chip-corto{ display:inline; }
+
+  .lista{ padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .lista li{ gap:10px; padding:11px; }
+  .lista-icono{ width:42px; height:42px; font-size:1.35rem; }
   .zona-mapa{ position:absolute; inset:0; }
   .boton-flotante{ display:block; }
   .leyenda{ left:8px; bottom:76px; font-size:.74rem; padding:8px 10px; }
@@ -558,6 +620,8 @@ a{ color: var(--verde); }
 
 @media (max-width: 420px){
   .rejilla-ccaa{ grid-template-columns:1fr; }
+  /* En pantallas muy estrechas la flecha solo quita sitio al nombre */
+  .lista-flecha{ display:none; }
 }
 
 /* Respeta a quien prefiere menos movimiento */

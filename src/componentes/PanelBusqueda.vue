@@ -45,7 +45,30 @@ async function buscarLugar() {
   setTimeout(() => (buscando.value = false), 1200);
 }
 
-const distancia = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`);
+/* Distancias con la coma decimal de aquí: «2,4 km», no «2.4 km» */
+const distancia = (km) =>
+  km < 1
+    ? `${Math.round(km * 1000)} m`
+    : `${km.toLocaleString("es-ES", { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
+
+const numero = (n) => n.toLocaleString("es-ES");
+
+/* En cada resultado enseñamos unos pocos servicios: dan mucha más idea del
+   sitio que el nombre a secas, y el resto se resume en un «+3». */
+const MAX_ICONOS = 4;
+const porClave = new Map(SERVICIOS.map((s) => [s.clave, s]));
+
+const filas = computed(() =>
+  props.resultados.map(({ sitio, km }) => {
+    const suyos = (sitio.servicios || []).map((c) => porClave.get(c)).filter(Boolean);
+    return {
+      sitio,
+      km,
+      iconos: suyos.slice(0, MAX_ICONOS),
+      extra: Math.max(0, suyos.length - MAX_ICONOS)
+    };
+  })
+);
 
 /* Si empiezas a bajar por la lista, damos por hecho que quieres verla entera */
 function alDesplazar(evento) {
@@ -96,7 +119,9 @@ const hayFiltros = computed(() => servicios.value.length > 0 || texto.value !== 
       <div class="chips-tipo">
         <label v-for="(info, clave) in TIPOS" :key="clave" class="chip" :class="clasesTipo[clave]">
           <input type="checkbox" :checked="tipos[clave]" @change="tipos = { ...tipos, [clave]: $event.target.checked }" />
-          <span>{{ info.icono }} {{ info.nombre }}</span>
+          <span aria-hidden="true">{{ info.icono }}</span>
+          <span class="chip-largo">{{ info.nombre }}</span>
+          <span class="chip-corto">{{ info.corto }}</span>
         </label>
       </div>
 
@@ -118,32 +143,54 @@ const hayFiltros = computed(() => servicios.value.length > 0 || texto.value !== 
       </details>
     </div>
 
-    <p class="panel-estado" :class="{ cargando }" aria-live="polite">{{ estado }}</p>
+    <div class="panel-estado" :class="{ cargando }">
+      <p class="panel-estado-texto" aria-live="polite">{{ estado }}</p>
+      <p class="panel-recuento">
+        <strong>{{ numero(resultados.length) }}</strong> de {{ numero(total) }} con tus filtros ·
+        por cercanía al centro del mapa
+      </p>
+    </div>
 
     <ul class="lista" @scroll.passive="alDesplazar">
-      <li v-for="r in resultados" :key="r.sitio.id" @click="emit('seleccionar', r.sitio)">
-        <span class="emoji" aria-hidden="true">{{ TIPOS[r.sitio.tipo].icono }}</span>
-        <div>
-          <h3>{{ r.sitio.nombre }}</h3>
-          <p>
+      <li v-for="r in filas" :key="r.sitio.id" @click="emit('seleccionar', r.sitio)">
+        <span class="lista-icono" :class="r.sitio.tipo" aria-hidden="true">{{ TIPOS[r.sitio.tipo].icono }}</span>
+
+        <div class="lista-datos">
+          <h3>
+            <!-- El botón deja la tarjeta accesible con teclado; la tarjeta
+                 entera sigue siendo pulsable con el ratón o el dedo. -->
+            <button type="button" class="lista-nombre" @click.stop="emit('seleccionar', r.sitio)">
+              {{ r.sitio.nombre }}
+            </button>
+          </h3>
+
+          <p class="lista-meta">
             <span class="tag" :class="r.sitio.tipo">{{ TIPOS[r.sitio.tipo].nombre }}</span>
-            <template v-if="r.sitio.municipio"> · {{ r.sitio.municipio }}</template>
+            <span v-if="r.sitio.municipio" class="lista-lugar">{{ r.sitio.municipio }}</span>
           </p>
-          <p class="dist">{{ distancia(r.km) }} desde el centro del mapa</p>
+
+          <p v-if="r.iconos.length" class="lista-servicios">
+            <span v-for="s in r.iconos" :key="s.clave" class="servicio-punto" :title="s.etiqueta">
+              <span aria-hidden="true">{{ s.icono }}</span>
+              <span class="oculto-visualmente">{{ s.etiqueta }}</span>
+            </span>
+            <span v-if="r.extra" class="servicio-mas">+{{ r.extra }}</span>
+          </p>
         </div>
+
+        <span class="lista-lado">
+          <span class="dist">{{ distancia(r.km) }}</span>
+          <span class="lista-flecha" aria-hidden="true">›</span>
+        </span>
       </li>
 
-      <li v-if="!resultados.length && !cargando" style="cursor: default">
-        <span class="emoji" aria-hidden="true">🤷</span>
-        <div>
+      <li v-if="!resultados.length && !cargando" class="lista-vacia">
+        <span class="lista-icono" aria-hidden="true">🤷</span>
+        <div class="lista-datos">
           <h3>Nada por aquí</h3>
           <p>Prueba a mover el mapa, alejar el zoom o quitar filtros.</p>
         </div>
       </li>
     </ul>
-
-    <p class="lista-pie">
-      Mostrando {{ resultados.length }} de {{ total }} sitios que cumplen tus filtros
-    </p>
   </aside>
 </template>

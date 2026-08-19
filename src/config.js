@@ -35,10 +35,12 @@ export const SERVICIOS = [
   { clave: "washing_machine", etiqueta: "Lavandería", icono: "🧺" }
 ];
 
+/* «corto» es el nombre que se ve en los filtros del móvil, donde el largo
+   obligaba a apilar los tres chips y le robaba media pantalla a la lista. */
 export const TIPOS = {
-  pago: { nombre: "Camping de pago", icono: "⛺", color: "#2E5D3B" },
-  libre: { nombre: "Acampada libre / gratuita", icono: "🌲", color: "#C2673F" },
-  autocaravanas: { nombre: "Área de autocaravanas", icono: "🚐", color: "#4E7E9B" }
+  pago: { nombre: "Camping de pago", corto: "De pago", icono: "⛺", color: "#2E5D3B" },
+  libre: { nombre: "Acampada libre / gratuita", corto: "Libre", icono: "🌲", color: "#C2673F" },
+  autocaravanas: { nombre: "Área de autocaravanas", corto: "Autocaravanas", icono: "🚐", color: "#4E7E9B" }
 };
 
 export const etiquetaServicio = (clave) => {
