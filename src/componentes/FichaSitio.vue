@@ -40,54 +40,28 @@ onMounted(() => {
 });
 
 /*
-  Coordenadas contra nombre
-  -------------------------
-  Las coordenadas de OpenStreetMap caen dentro del recinto, pero pueden quedar a
-  unos metros de la entrada. Si el sitio tiene nombre es mejor dejar que Google o
-  Apple lo resuelvan con su propia ficha: ahí está la entrada buena, además de
-  fotos, horarios y reseñas. Con coordenadas sueltas Google solo pinta un pin,
-  sin información del lugar.
+  Navegar siempre por coordenadas
+  -------------------------------
+  Hubo una versión que mandaba a Google y Apple el nombre del sitio, para
+  aprovechar su ficha (fotos, horarios, la entrada buena). Sale mal: quien elige
+  el destino entonces es su buscador, y los nombres de OpenStreetMap son texto
+  libre, muchas veces genérico o repetido. Ejemplo real: «Area de Ucles»
+  (39.98647, -2.85971) lo resolvía como el área de servicio de la A-3 en el km 90,
+  a 8 km del sitio y en otro código postal, sin avisar de nada.
 
-  Los sitios sin nombre y las zonas de acampada curadas siguen yendo por
-  coordenadas, que es lo único fiable que tenemos de ellos.
+  De 3.401 sitios, 687 comparten nombre con otro y más de 1.000 empiezan por
+  «Área de…». Las coordenadas son el único dato fiable que tenemos, así que la
+  ruta va siempre a ellas. Para la ficha comercial ya está el botón de buscar
+  por nombre.
 */
-const NOMBRE_GENERICO = /sin nombre/i;
-
-const nombreBuscable = computed(() => {
-  const s = props.sitio;
-  if (!s || s.curado || NOMBRE_GENERICO.test(s.nombre)) return "";
-  return s.nombre;
-});
-
-/* Todo lo que ayude a situar el sitio: calle, código postal y municipio.
-   OpenStreetMap da el municipio como "Ciudad · Provincia" y con comas queda
-   mejor como texto de búsqueda. */
-const lugar = computed(() => {
-  const s = props.sitio;
-  if (!s) return "";
-  return [s.direccion, s.cp, (s.municipio || "").replace(/\s*·\s*/g, ", ")]
-    .filter(Boolean)
-    .join(", ");
-});
-
-const consulta = computed(() => [nombreBuscable.value, lugar.value].filter(Boolean).join(", "));
-
-/* Para navegar solo nos fiamos del nombre si además sabemos dónde cae. El
-   código postal ya desambigua en España; sin nada de eso, un nombre repetido
-   podría mandarte a otra provincia, así que vamos por coordenadas. */
-const navegarPorNombre = computed(() =>
-  Boolean(nombreBuscable.value && (props.sitio?.municipio || props.sitio?.cp))
-);
-
 const comoLlegar = computed(() => {
   const s = props.sitio;
   if (!s) return "";
-  const destino = navegarPorNombre.value ? `${consulta.value}, España` : `${s.lat},${s.lon}`;
+  const destino = `${s.lat},${s.lon}`;
   return esIOS.value
-    ? `https://maps.apple.com/?daddr=${encodeURIComponent(destino)}&dirflg=d`
-    : `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(destino)}`;
+    ? `https://maps.apple.com/?daddr=${destino}&dirflg=d`
+    : `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${destino}`;
 });
-
 
 /* OpenStreetMap guarda aquí la categoría oficial de turismo (1 a 5),
    que no son opiniones de usuarios: conviene dejarlo claro. */
