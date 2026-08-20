@@ -23,7 +23,20 @@ onMounted(async () => {
   const m = L.map(contenedor.value, {
     zoomControl: true,
     minZoom: 5,
-    preferCanvas: false
+    preferCanvas: false,
+
+    /* Zoom continuo en vez de a saltos.
+       Leaflet solo se para en niveles enteros (zoomSnap: 1), así que con la
+       rueda o pellizcando pegaba un brinco de golpe. Con zoomSnap a 0 se queda
+       donde lo dejes, en 7,4 o en 12,8, y el movimiento acompaña al gesto.
+       Los botones + / − y el doble clic siguen moviendo un nivel entero, que
+       es lo que uno espera al pulsar un botón. */
+    zoomSnap: 0,
+    zoomDelta: 1,
+    /* Píxeles de rueda por nivel: el doble que de serie, para que cada muesca
+       mueva menos y el acercamiento se sienta progresivo. */
+    wheelPxPerZoomLevel: 120,
+    wheelDebounceTime: 20
   });
 
   /* Encajamos la península y Baleares en la pantalla: así se ve bien tanto en
