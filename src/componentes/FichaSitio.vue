@@ -34,10 +34,6 @@ const lugar = computed(() => {
   return `${municipio} · ${provincia}`;
 });
 
-const sinDatos = computed(
-  () => props.sitio && !props.sitio.telefono && !props.sitio.web && !props.sitio.direccion && !props.sitio.curado
-);
-
 const fichaNormativa = computed(() => (comunidad.value ? NORMATIVA_CCAA[comunidad.value] : null));
 
 /* En iPhone y iPad los enlaces de maps.apple.com abren la app de Mapas.
@@ -167,11 +163,6 @@ watch(
         <template v-if="sitio.tarifa"><dt>Tarifa</dt><dd>{{ sitio.tarifa }}</dd></template>
         <dt>Coordenadas</dt><dd>{{ sitio.lat.toFixed(5) }}, {{ sitio.lon.toFixed(5) }}</dd>
       </dl>
-
-      <p v-if="sinDatos" style="font-size: 0.85rem; color: var(--tinta-suave); margin: 8px 0 0">
-        ℹ️ OpenStreetMap no tiene más datos de este sitio. Búscalo por su nombre para confirmar
-        precios y horarios.
-      </p>
     </div>
 
     <div v-if="sitio.servicios?.length" class="bloque">
