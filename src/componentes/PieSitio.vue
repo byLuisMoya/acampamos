@@ -19,6 +19,12 @@ const fecha = (iso) => {
         © colaboradores de OpenStreetMap</a> (ODbL)
       <template v-if="meta.generado"> · actualizado en {{ fecha(meta.generado) }}</template>
     </span>
+    <!-- El municipio y la provincia de cada sitio salen de los términos
+         municipales del IGN, y su licencia pide citarlos. -->
+    <span>
+      📐 Municipios y provincias:
+      <a href="https://www.ign.es" target="_blank" rel="noopener">© Instituto Geográfico Nacional</a>
+    </span>
     <span>
       <router-link to="/normativa">Normativa</router-link> ·
       <router-link to="/guia">Guía</router-link> ·

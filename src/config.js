@@ -43,6 +43,16 @@ export const TIPOS = {
   autocaravanas: { nombre: "Área de autocaravanas", corto: "Autocaravanas", icono: "🚐", color: "#4E7E9B" }
 };
 
+/* Buscar «avila» tiene que encontrar «Ávila»: comparamos siempre en
+   minúsculas y sin tildes, separando la letra de su acento (NFD) y tirando
+   el acento. La ñ queda como n, y por eso hay que normalizar los dos lados
+   de la comparación, nunca solo lo que escribe la gente. */
+export const sinTildes = (texto) =>
+  String(texto ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
 export const etiquetaServicio = (clave) => {
   const s = SERVICIOS.find((x) => x.clave === clave);
   return s ? `${s.icono} ${s.etiqueta}` : clave;

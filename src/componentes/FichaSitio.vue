@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
-import { etiquetaServicio, TIPOS } from "../config.js";
+import { etiquetaServicio, sinTildes, TIPOS } from "../config.js";
 import { ALIAS_CCAA, NORMATIVA_CCAA } from "../datos/normativa.js";
 
 const props = defineProps({ sitio: { type: Object, default: null } });
@@ -23,6 +23,16 @@ const webCorta = computed(() => web.value.replace(/^https?:\/\//, "").replace(/\
 const direccion = computed(() =>
   [props.sitio?.direccion, props.sitio?.cp].filter(Boolean).join(", ")
 );
+
+/* «Ávila · Ávila» no aporta nada: si el municipio se llama igual que la
+   provincia, con uno basta. */
+const lugar = computed(() => {
+  const municipio = props.sitio?.municipio || "";
+  const provincia = props.sitio?.provincia || "";
+  if (!municipio) return provincia;
+  if (!provincia || sinTildes(municipio) === sinTildes(provincia)) return municipio;
+  return `${municipio} · ${provincia}`;
+});
 
 const sinDatos = computed(
   () => props.sitio && !props.sitio.telefono && !props.sitio.web && !props.sitio.direccion && !props.sitio.curado
@@ -76,8 +86,10 @@ const categoria = computed(() => {
   };
 });
 
-/* La comunidad autónoma la sabemos de dos formas: las zonas curadas ya la
-   traen, y para el resto se la preguntamos a Nominatim solo al abrir la ficha. */
+/* La comunidad autónoma viene ya en el catálogo: se calcula al generarlo,
+   metiendo las coordenadas en los términos municipales del IGN. Nominatim solo
+   queda de respaldo para lo que caiga fuera, así que la normativa sale al
+   instante y sin cobertura. */
 watch(
   () => props.sitio,
   async (s) => {
@@ -99,11 +111,7 @@ watch(
     try {
       const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=8&addressdetails=1&accept-language=es&lat=${s.lat}&lon=${s.lon}`;
       const datos = await (await fetch(url)).json();
-      const nombre = (datos.address?.state || datos.address?.region || "")
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .trim();
+      const nombre = sinTildes(datos.address?.state || datos.address?.region || "").trim();
       const encontrada = ALIAS_CCAA[nombre] || null;
       cacheCcaa.set(clave, encontrada);
       comunidad.value = encontrada;
@@ -123,7 +131,7 @@ watch(
     <h2>{{ tipo.icono }} {{ sitio.nombre }}</h2>
     <p class="sub">
       <span class="tag" :class="sitio.tipo">{{ tipo.nombre }}</span>
-      <template v-if="sitio.municipio"> · {{ sitio.municipio }}</template>
+      <template v-if="lugar"> · {{ lugar }}</template>
     </p>
 
     <p v-if="sitio.nota" style="font-size: 0.92rem; line-height: 1.5">{{ sitio.nota }}</p>

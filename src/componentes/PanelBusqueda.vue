@@ -118,6 +118,9 @@ const filas = computed(() =>
     return {
       sitio,
       km,
+      /* Tres de cada cuatro sitios no traen municipio en OpenStreetMap, así que
+         echamos mano de la provincia antes que dejar el hueco en blanco. */
+      lugar: sitio.municipio || sitio.provincia || "",
       iconos: suyos.slice(0, MAX_ICONOS),
       extra: Math.max(0, suyos.length - MAX_ICONOS)
     };
@@ -224,7 +227,7 @@ const hayFiltros = computed(() => servicios.value.length > 0 || texto.value !== 
 
           <p class="lista-meta">
             <span class="tag" :class="r.sitio.tipo">{{ TIPOS[r.sitio.tipo].nombre }}</span>
-            <span v-if="r.sitio.municipio" class="lista-lugar">{{ r.sitio.municipio }}</span>
+            <span v-if="r.lugar" class="lista-lugar">{{ r.lugar }}</span>
           </p>
 
           <p v-if="r.iconos.length" class="lista-servicios">

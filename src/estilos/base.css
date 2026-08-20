@@ -427,9 +427,6 @@ a{ color: var(--verde); }
 }
 .pie a{ color: var(--mostaza); }
 
-/* El velo que cierra la hoja de la lista solo tiene sentido en móvil */
-.velo-panel{ display:none; }
-
 /* ===================== RESPONSIVE ===================== */
 @media (max-width: 900px){
   :root{ --cabecera-h: 60px; }
@@ -485,10 +482,6 @@ a{ color: var(--verde); }
   .asa-boton:active{ cursor:grabbing; }
   .asa-barra{ width:52px; height:5px; border-radius:999px; background: var(--verde-claro); }
   .asa-boton:active .asa-barra{ background: var(--verde); }
-
-  /* Transparente a propósito: solo está para recoger el toque en el trozo
-     de mapa que asoma y cerrar la lista. */
-  .velo-panel{ display:block; position:fixed; inset:0; z-index:1090; background:transparent; }
 
   /* Con la hoja abierta, el buscador y los filtros ocupan lo justo
      para que la lista se lleve el espacio */

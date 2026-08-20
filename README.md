@@ -20,6 +20,7 @@ npm run dev          # http://localhost:5173
 | `npm run build` | Compila y prerenderiza las 21 páginas + sitemap y robots |
 | `npm run preview` | Sirve `dist/` para revisar la versión compilada |
 | `npm run datos` | Descarga los campings de OpenStreetMap y regenera el catálogo |
+| `npm run situar` | Recalcula municipio, provincia y comunidad sin volver a bajar el catálogo |
 | `npm run iconos` | Regenera los iconos de la PWA y el favicon |
 
 ## Cómo está montado
@@ -43,7 +44,7 @@ acampamos/
 │   ├── datos/                  Normativa de las CCAA y zonas curadas
 │   └── estilos/base.css        Estilo rural/camping
 └── scripts/
-    ├── actualizar_datos.py     Descarga los campings desde Overpass
+    ├── actualizar_datos.py     Descarga los campings y sitúa cada uno en su municipio
     ├── generar_iconos.py       Dibuja los iconos sin dependencias
     └── generar_sitemap.mjs     sitemap.xml y robots.txt tras compilar
 ```
@@ -59,7 +60,33 @@ npm run datos      # ~1 minuto: consulta Overpass y reescribe public/datos/campi
 ```
 
 Se refresca solo el día 1 de cada mes con la acción `actualizar-datos.yml`, y también se puede
-lanzar a mano desde la pestaña Actions de GitHub.
+lanzar a mano desde la pestaña Actions de GitHub. Si el catálogo nuevo se queda por debajo del
+85 % del anterior, el script no escribe nada y falla: Overpass responde a medias con cierta
+frecuencia y publicar eso sería peor que no actualizar.
+
+### Dónde está cada camping
+
+OpenStreetMap solo dice el municipio de 837 de los 3.401 sitios, y la comunidad autónoma de
+ninguno. Así que el municipio, la provincia y la comunidad se calculan metiendo las coordenadas
+de cada sitio en los **términos municipales del Instituto Geográfico Nacional**, que llegan en
+TopoJSON con el paquete [es-atlas](https://github.com/martgnz/es-atlas) (una devDependency: los
+trae `npm install`). Resultado: los 3.401 sitios situados, en algo más de un segundo.
+
+Antes esto se le preguntaba a Nominatim desde el navegador **cada vez que alguien abría una
+ficha**: sin cobertura no salía la normativa y dependíamos de un servicio ajeno para un dato que
+no cambia nunca. Ahora Nominatim solo queda de respaldo.
+
+```bash
+npm run situar     # recalcula dónde está cada sitio sin volver a bajar el catálogo
+```
+
+Los códigos del INE hacen de puente: los dos primeros dígitos del código de municipio son la
+provincia, y de ahí sale la comunidad. Se va por código y no por nombre porque los nombres
+cambian de forma («Araba/Álava», «A Coruña») y los códigos llevan décadas quietos.
+
+Cruzando el resultado con el código postal que traen 815 sitios, coinciden 803 (98,5 %). Los 12
+que no son códigos postales mal puestos en OpenStreetMap: el área de Albarracín tenía un CP de
+Madrid y la de Monesterio, uno de Sevilla.
 
 ### Cómo se clasifica cada punto
 
@@ -144,5 +171,6 @@ normativa vigente»** para verificarlo antes de salir.
 
 ## Licencia
 
-Código bajo licencia MIT. Los datos de campings proceden de OpenStreetMap y se distribuyen bajo
+Código bajo licencia MIT. Los términos municipales son del Instituto Geográfico Nacional. Los
+datos de campings proceden de OpenStreetMap y se distribuyen bajo
 [ODbL](https://www.openstreetmap.org/copyright): mantén la atribución si publicas la web.

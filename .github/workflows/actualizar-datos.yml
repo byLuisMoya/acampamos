@@ -1,7 +1,8 @@
 name: Actualizar catálogo de campings
 
 # Los datos vienen de OpenStreetMap y cambian poco a poco.
-# Se refrescan el día 1 de cada mes, o cuando se lance a mano.
+# Se refrescan el día 1 de cada mes, o cuando se lance a mano desde la pestaña
+# Actions → «Actualizar catálogo de campings» → «Run workflow».
 on:
   schedule:
     - cron: "0 4 1 * *"
@@ -19,6 +20,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # es-atlas trae los términos municipales del IGN, que es de donde sale la
+      # provincia y la comunidad autónoma de cada camping.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
 
       - name: Descargar campings de OpenStreetMap
         run: python3 scripts/actualizar_datos.py

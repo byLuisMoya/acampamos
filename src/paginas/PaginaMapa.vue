@@ -5,7 +5,7 @@ import PanelBusqueda from "../componentes/PanelBusqueda.vue";
 import FichaSitio from "../componentes/FichaSitio.vue";
 import { useCatalogo } from "../composables/useCatalogo.js";
 import { migasJsonLd, useSeo } from "../composables/useSeo.js";
-import { MAPA, SITIO, TIPOS } from "../config.js";
+import { MAPA, SITIO, sinTildes, TIPOS } from "../config.js";
 
 const { sitios, cargando, error, cargar } = useCatalogo();
 
@@ -67,12 +67,13 @@ onBeforeUnmount(() => {
 
 /* --- Filtrado --- */
 const filtrados = computed(() => {
-  const busqueda = texto.value.trim().toLowerCase();
+  const busqueda = sinTildes(texto.value.trim());
   const pedidos = servicios.value;
 
   return sitios.value.filter((s) => {
     if (!tipos.value[s.tipo]) return false;
-    if (busqueda && !(s.nombre + " " + (s.municipio || "")).toLowerCase().includes(busqueda)) return false;
+    if (busqueda && !sinTildes([s.nombre, s.municipio, s.provincia].filter(Boolean).join(" ")).includes(busqueda))
+      return false;
     if (pedidos.length) {
       const suyos = s.servicios || [];
       for (const p of pedidos) if (!suyos.includes(p)) return false;
@@ -126,6 +127,13 @@ function cerrarLista() {
   panelAbierto.value = false;
   panelExpandido.value = false;
   soltarCapa();
+}
+
+/* Con la hoja a medio camino asoma un trozo de mapa y tocarlo la cierra.
+   No ponemos un velo transparente por encima: se comería el arrastre, y mover
+   el mapa con la lista abierta es precisamente lo que reordena los resultados. */
+function alTocarMapa() {
+  if (panelAbierto.value) cerrarLista();
 }
 
 function cerrarFicha() {
@@ -225,12 +233,16 @@ useSeo({
       @cerrar="cerrarLista"
     />
 
-    <!-- Con la lista abierta a medio camino, tocar el trozo de mapa que se ve
-         la cierra: es el gesto que uno prueba antes que ningún botón. -->
-    <div v-if="panelAbierto" class="velo-panel" @click="cerrarLista"></div>
-
     <div class="zona-mapa">
-      <MapaLeaflet :sitios="filtrados" :objetivo="objetivo" @seleccionar="seleccionar" @mover="alMover" />
+      <!-- Tocar el mapa cierra la lista: es el gesto que uno prueba antes que
+           ningún botón. Arrastrar para moverlo sigue funcionando. -->
+      <MapaLeaflet
+        :sitios="filtrados"
+        :objetivo="objetivo"
+        @seleccionar="seleccionar"
+        @mover="alMover"
+        @toque="alTocarMapa"
+      />
 
       <div class="leyenda">
         <strong>Leyenda</strong>

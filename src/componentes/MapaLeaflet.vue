@@ -6,7 +6,7 @@ const props = defineProps({
   sitios: { type: Array, default: () => [] },
   objetivo: { type: Object, default: null }
 });
-const emit = defineEmits(["seleccionar", "mover", "listo"]);
+const emit = defineEmits(["seleccionar", "mover", "listo", "toque"]);
 
 const contenedor = ref(null);
 const mapa = shallowRef(null);
@@ -55,6 +55,15 @@ onMounted(async () => {
   m.addLayer(grupo.value);
 
   m.on("moveend zoomend", avisarMovimiento);
+
+  /* Un toque limpio en el mapa, para que quien escuche pueda cerrar la hoja
+     de la lista. Nos apoyamos en el click de Leaflet, que ya sabe distinguir
+     un toque de un arrastre y no llega desde sus controles. */
+  m.on("click", (evento) => {
+    if (m.dragging?.moved()) return;
+    if (evento.originalEvent?.target?.closest?.(".leaflet-marker-icon")) return;
+    emit("toque");
+  });
   mapa.value = m;
 
   /* Si cambia el tamaño (girar el móvil, abrir la lista, ocultarse la barra
