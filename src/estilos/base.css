@@ -427,6 +427,9 @@ a{ color: var(--verde); }
 }
 .pie a{ color: var(--mostaza); }
 
+/* El velo que cierra la hoja de la lista solo tiene sentido en móvil */
+.velo-panel{ display:none; }
+
 /* ===================== RESPONSIVE ===================== */
 @media (max-width: 900px){
   :root{ --cabecera-h: 60px; }
@@ -459,31 +462,33 @@ a{ color: var(--verde); }
     border-radius: 0;
   }
 
+  /* Mientras el dedo arrastra el asa, la hoja va pegada a él sin transición */
+  .panel.arrastrando{ transition:none; }
+
+  /* Toda esta franja es el asa: se desliza, no se pulsa un botón */
   .asa-panel{
-    position:relative; display:flex; align-items:center; justify-content:center;
-    padding:8px 12px 6px; border-bottom:2px solid var(--borde);
+    display:flex; align-items:center; justify-content:center;
+    border-bottom:2px solid var(--borde);
     background: var(--verde-agua); border-radius: 18px 18px 0 0; flex:0 0 auto;
   }
   .panel.expandido .asa-panel{ border-radius:0; }
 
   /* Ampliada, los filtros se apartan para que la lista ocupe todo.
-     Vuelven al pulsar "Reducir". */
+     Vuelven al deslizar el asa hacia abajo. */
   .panel.expandido .filtros{ display:none; }
 
   .asa-boton{
-    display:flex; flex-direction:column; align-items:center; gap:3px;
-    background:none; border:0; cursor:pointer; padding:4px 10px;
-    font-family:var(--fuente-texto); font-weight:800; font-size:.76rem; color:var(--verde);
+    display:flex; align-items:center; justify-content:center;
+    width:100%; padding:14px 12px 12px; touch-action:none;
+    background:none; border:0; cursor:grab;
   }
-  .asa-barra{ width:44px; height:5px; border-radius:999px; background: var(--verde-claro); }
+  .asa-boton:active{ cursor:grabbing; }
+  .asa-barra{ width:52px; height:5px; border-radius:999px; background: var(--verde-claro); }
+  .asa-boton:active .asa-barra{ background: var(--verde); }
 
-  .asa-cerrar{
-    position:absolute; right:12px; top:50%; transform:translateY(-50%);
-    background: var(--papel-alto); border:2px solid var(--verde); color:var(--verde);
-    border-radius:999px; padding:8px 16px; cursor:pointer;
-    font-family:var(--fuente-texto); font-weight:800; font-size:.88rem; white-space:nowrap;
-  }
-  .asa-cerrar:active{ background: var(--verde); color: var(--papel); }
+  /* Transparente a propósito: solo está para recoger el toque en el trozo
+     de mapa que asoma y cerrar la lista. */
+  .velo-panel{ display:block; position:fixed; inset:0; z-index:1090; background:transparent; }
 
   /* Con la hoja abierta, el buscador y los filtros ocupan lo justo
      para que la lista se lleve el espacio */

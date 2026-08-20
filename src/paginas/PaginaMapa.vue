@@ -225,6 +225,10 @@ useSeo({
       @cerrar="cerrarLista"
     />
 
+    <!-- Con la lista abierta a medio camino, tocar el trozo de mapa que se ve
+         la cierra: es el gesto que uno prueba antes que ningún botón. -->
+    <div v-if="panelAbierto" class="velo-panel" @click="cerrarLista"></div>
+
     <div class="zona-mapa">
       <MapaLeaflet :sitios="filtrados" :objetivo="objetivo" @seleccionar="seleccionar" @mover="alMover" />
 

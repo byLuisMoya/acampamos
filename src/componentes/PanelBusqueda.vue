@@ -16,6 +16,60 @@ const emit = defineEmits(["seleccionar", "buscarLugar", "cerca", "cerrar"]);
    tercios de la pantalla o toda, y se amplía sola al empezar a explorarla. */
 const expandido = defineModel("expandido", { default: false });
 
+/* --- El asa manda: deslizar arriba amplía, deslizar abajo reduce o cierra ---
+   Antes había botones de «Ampliar» y «Cerrar» en esa línea; ahora la línea
+   entera es el gesto, que es lo que uno espera de una hoja en el móvil. */
+const UMBRAL_GESTO = 42;
+const arrastre = ref(0);
+const arrastrando = ref(false);
+let inicioY = 0;
+let punteroActivo = null;
+
+function empezarGesto(evento) {
+  punteroActivo = evento.pointerId;
+  inicioY = evento.clientY;
+  arrastrando.value = true;
+  evento.currentTarget.setPointerCapture?.(evento.pointerId);
+}
+
+function seguirGesto(evento) {
+  if (!arrastrando.value || evento.pointerId !== punteroActivo) return;
+  const dy = evento.clientY - inicioY;
+  /* Hacia abajo la hoja acompaña al dedo; hacia arriba apenas cede, porque
+     ya está en su tope y solo queremos insinuar que se puede ampliar. */
+  arrastre.value = dy > 0 ? dy : Math.max(dy / 3, -26);
+}
+
+function terminarGesto(evento) {
+  if (!arrastrando.value) return;
+  const dy = evento.clientY - inicioY;
+  arrastrando.value = false;
+  arrastre.value = 0;
+  punteroActivo = null;
+
+  if (dy <= -UMBRAL_GESTO) expandido.value = true;
+  else if (dy >= UMBRAL_GESTO) reducirOCerrar();
+  else alternarAsa();
+}
+
+function cancelarGesto() {
+  arrastrando.value = false;
+  arrastre.value = 0;
+  punteroActivo = null;
+}
+
+/* Deslizar abajo: primero se sale de pantalla completa y, si ya estaba a
+   medio camino, se cierra del todo. */
+function reducirOCerrar() {
+  if (expandido.value) expandido.value = false;
+  else emit("cerrar");
+}
+
+/* Un toque (o Enter con el teclado) hace lo mismo que el gesto vertical */
+function alternarAsa() {
+  expandido.value = !expandido.value;
+}
+
 const tipos = defineModel("tipos", { default: () => ({ pago: true, libre: true, autocaravanas: true }) });
 const servicios = defineModel("servicios", { default: () => [] });
 const texto = defineModel("texto", { default: "" });
@@ -78,22 +132,26 @@ const hayFiltros = computed(() => servicios.value.length > 0 || texto.value !== 
 </script>
 
 <template>
-  <aside class="panel" :class="{ abierto, expandido }">
-    <!-- Solo se ve en móvil: sin esto la hoja tapaba el botón del mapa
-         y no había manera de cerrarla. -->
+  <aside
+    class="panel"
+    :class="{ abierto, expandido, arrastrando }"
+    :style="arrastrando ? { transform: `translateY(${arrastre}px)` } : null"
+  >
+    <!-- Solo se ve en móvil: es el asa de la hoja. Deslizando arriba se lleva
+         toda la pantalla y deslizando abajo se reduce o se cierra. -->
     <div class="asa-panel">
       <button
         class="asa-boton"
-        :aria-label="expandido ? 'Reducir la lista' : 'Ampliar la lista a pantalla completa'"
+        aria-label="Desliza arriba para ampliar la lista y abajo para reducirla o cerrarla"
         :aria-expanded="expandido"
-        @click="expandido = !expandido"
+        @pointerdown="empezarGesto"
+        @pointermove="seguirGesto"
+        @pointerup="terminarGesto"
+        @pointercancel="cancelarGesto"
+        @keydown.enter.prevent="alternarAsa"
+        @keydown.space.prevent="alternarAsa"
       >
         <span class="asa-barra" aria-hidden="true"></span>
-        <span class="asa-texto">{{ expandido ? "Reducir" : "Ampliar" }}</span>
-      </button>
-
-      <button class="asa-cerrar" aria-label="Cerrar la lista y volver al mapa" @click="emit('cerrar')">
-        ✕ Cerrar
       </button>
     </div>
 
