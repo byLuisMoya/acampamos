@@ -33,9 +33,13 @@ onMounted(async () => {
        es lo que uno espera al pulsar un botón. */
     zoomSnap: 0,
     zoomDelta: 1,
-    /* Píxeles de rueda por nivel: el doble que de serie, para que cada muesca
-       mueva menos y el acercamiento se sienta progresivo. */
-    wheelPxPerZoomLevel: 120,
+    /* Suave no es lento. Con zoomSnap a 1, Leaflet redondeaba hacia arriba lo
+       que pedía la rueda, así que cualquier muesca subía un nivel entero: de
+       ahí venían el escalón y la sensación de velocidad. Sin redondeo queda el
+       valor real, que es más pequeño, y hay que compensarlo pidiendo menos
+       píxeles de rueda por nivel. Con 45, una muesca mueve ~1,4 niveles: algo
+       más que el salto entero de antes, pero repartido. */
+    wheelPxPerZoomLevel: 45,
     wheelDebounceTime: 20
   });
 
