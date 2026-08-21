@@ -25,22 +25,13 @@ onMounted(async () => {
     minZoom: 5,
     preferCanvas: false,
 
-    /* Zoom continuo en vez de a saltos.
-       Leaflet solo se para en niveles enteros (zoomSnap: 1), así que con la
-       rueda o pellizcando pegaba un brinco de golpe. Con zoomSnap a 0 se queda
-       donde lo dejes, en 7,4 o en 12,8, y el movimiento acompaña al gesto.
-       Los botones + / − y el doble clic siguen moviendo un nivel entero, que
-       es lo que uno espera al pulsar un botón. */
+    /* Zoom continuo en vez de a saltos: el mapa se queda donde lo dejes, en
+       7,4 o en 12,8. Los botones + / − y el doble clic siguen moviendo un
+       nivel entero, que es lo que uno espera al pulsar un botón. */
     zoomSnap: 0,
     zoomDelta: 1,
-    /* Suave no es lento. Con zoomSnap a 1, Leaflet redondeaba hacia arriba lo
-       que pedía la rueda, así que cualquier muesca subía un nivel entero: de
-       ahí venían el escalón y la sensación de velocidad. Sin redondeo queda el
-       valor real, que es más pequeño, y hay que compensarlo pidiendo menos
-       píxeles de rueda por nivel. Con 45, una muesca mueve ~1,4 niveles: algo
-       más que el salto entero de antes, pero repartido. */
-    wheelPxPerZoomLevel: 45,
-    wheelDebounceTime: 20
+    /* La rueda la llevamos nosotros, más abajo. */
+    scrollWheelZoom: false
   });
 
   /* Encajamos la península y Baleares en la pantalla: así se ve bien tanto en
@@ -83,6 +74,8 @@ onMounted(async () => {
   });
   mapa.value = m;
 
+  contenedor.value.addEventListener("wheel", alGirar, { passive: false });
+
   /* Si cambia el tamaño (girar el móvil, abrir la lista, ocultarse la barra
      del navegador) Leaflet tiene que recalcular o quedan huecos sin teselas. */
   observador = new ResizeObserver(() => m.invalidateSize({ animate: false }));
@@ -94,10 +87,109 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  if (fotograma !== null) cancelAnimationFrame(fotograma);
+  contenedor.value?.removeEventListener("wheel", alGirar);
   observador?.disconnect();
   mapa.value?.remove();
   mapa.value = null;
 });
+
+/* --- Zoom de rueda propio ------------------------------------------------
+   El de Leaflet no servía por dos motivos que se tapaban entre sí:
+
+   · descarta cualquier giro que llegue mientras anima el anterior
+     (`_tryAnimatedZoom` sale en seco si `_animatingZoom`, y la animación dura
+     250 ms), así que el zoom topaba en cuatro pasos por segundo por mucho que
+     girases;
+   · y normaliza el giro dividiéndolo por `devicePixelRatio * 3` en macOS, o
+     sea por 6 en una pantalla Retina, lo que dejaba cada muesca en la quinta
+     parte de lo que parecía.
+
+   Con `zoomSnap: 1` no se veía ninguno de los dos, porque redondeaba hacia
+   arriba y cualquier resto valía un nivel entero. Aquí no se descarta nada:
+   cada giro suma a un zoom objetivo y el mapa se acerca a él fotograma a
+   fotograma, así que una muesca se ve fluida y un gesto largo de trackpad va
+   tan rápido como lo hagas.
+
+   Durante el gesto movemos el mapa con `_move`, que recoloca teselas y
+   marcadores pero no dispara `moveend`: si no, los grupos de marcadores se
+   recalcularían sesenta veces por segundo. Al parar, `_moveEnd` cierra el
+   movimiento y ahí sí se cargan teselas y se reagrupan los marcadores. */
+const PX_POR_NIVEL = 110;   // una muesca de ratón son ~100-120 px: un nivel
+const TOPE_POR_GIRO = 2;    // ni un manotazo en el trackpad debe volar el mapa
+const ACERCAMIENTO = 0.3;   // fracción del camino que se recorre por fotograma
+
+let objetivo = null;
+let ancla = null;
+let fotograma = null;
+
+/* Nos saltamos el getWheelDelta de Leaflet a propósito: en píxeles de CSS los
+   navegadores son razonablemente parecidos, y así el zoom no depende de la
+   densidad de la pantalla. */
+function nivelesDeGiro(evento) {
+  const px =
+    /* Firefox mide en líneas: tres por muesca. A 33 px la línea, una muesca
+       suya vale lo mismo que la de Chrome, que informa ~100 px. */
+    evento.deltaMode === 1 ? evento.deltaY * 33 :
+    evento.deltaMode === 2 ? evento.deltaY * 400 :  // páginas
+    evento.deltaY;                                  // píxeles
+  const niveles = -px / PX_POR_NIVEL;
+  return Math.max(-TOPE_POR_GIRO, Math.min(TOPE_POR_GIRO, niveles));
+}
+
+function alGirar(evento) {
+  const m = mapa.value;
+  if (!m) return;
+  evento.preventDefault();
+
+  const niveles = nivelesDeGiro(evento);
+  if (!niveles) return;
+
+  /* El punto bajo el cursor es el que se queda quieto */
+  ancla = m.mouseEventToContainerPoint(evento);
+  objetivo = Math.max(
+    m.getMinZoom(),
+    Math.min(m.getMaxZoom(), (objetivo ?? m.getZoom()) + niveles)
+  );
+
+  if (fotograma === null) {
+    m._moveStart(true, false);
+    fotograma = requestAnimationFrame(acercarse);
+  }
+}
+
+/* Centro que deja el punto de anclaje donde está al cambiar de zoom: es la
+   misma cuenta que hace setZoomAround, que aquí no podemos usar porque cierra
+   el movimiento en cada llamada. */
+function centroAnclado(m, zoom) {
+  const escala = m.getZoomScale(zoom);
+  const mitad = m.getSize().divideBy(2);
+  const desvio = ancla.subtract(mitad).multiplyBy(1 - 1 / escala);
+  return m.containerPointToLatLng(mitad.add(desvio));
+}
+
+function acercarse() {
+  const m = mapa.value;
+  if (!m || objetivo === null) return pararGesto();
+  /* Si te pones a arrastrar en mitad del gesto, manda el arrastre */
+  if (m.dragging?.moved()) return pararGesto();
+
+  const queda = objetivo - m.getZoom();
+  if (Math.abs(queda) < 0.005) {
+    m._move(centroAnclado(m, objetivo), objetivo);
+    return pararGesto();
+  }
+
+  const zoom = m.getZoom() + queda * ACERCAMIENTO;
+  m._move(centroAnclado(m, zoom), zoom);
+  fotograma = requestAnimationFrame(acercarse);
+}
+
+function pararGesto() {
+  fotograma = null;
+  objetivo = null;
+  mapa.value?._moveEnd(true);
+}
 
 function avisarMovimiento() {
   const m = mapa.value;
