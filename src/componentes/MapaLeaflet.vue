@@ -102,7 +102,7 @@ onBeforeUnmount(() => {
      250 ms), así que el zoom topaba en cuatro pasos por segundo por mucho que
      girases;
    · y normaliza el giro dividiéndolo por `devicePixelRatio * 3` en macOS, o
-     sea por 6 en una pantalla Retina, lo que dejaba cada muesca en la quinta
+     sea por 6 en una pantalla Retina, lo que dejaba cada muesca en la sexta
      parte de lo que parecía.
 
    Con `zoomSnap: 1` no se veía ninguno de los dos, porque redondeaba hacia
@@ -141,6 +141,8 @@ function alGirar(evento) {
   const m = mapa.value;
   if (!m) return;
   evento.preventDefault();
+  /* Mientras arrastras, manda el arrastre */
+  if (m.dragging?.moving?.()) return;
 
   const niveles = nivelesDeGiro(evento);
   if (!niveles) return;
@@ -171,8 +173,20 @@ function centroAnclado(m, zoom) {
 function acercarse() {
   const m = mapa.value;
   if (!m || objetivo === null) return pararGesto();
-  /* Si te pones a arrastrar en mitad del gesto, manda el arrastre */
-  if (m.dragging?.moved()) return pararGesto();
+
+  /* Si te pones a arrastrar en mitad del gesto, manda el arrastre: soltamos el
+     fotograma y ya lo cierra él, que su dragend acaba disparando moveend.
+
+     Preguntamos por `moving()`, que es lo que está pasando ahora, y no por
+     `moved()`, que se queda en true hasta el siguiente mousedown. Como la
+     rueda no trae mousedown, con `moved()` la rueda se quedaba muerta después
+     de cualquier arrastre: el primer fotograma del gesto veía un arrastre que
+     ya había terminado y se iba sin mover el mapa. */
+  if (m.dragging?.moving?.()) {
+    fotograma = null;
+    objetivo = null;
+    return;
+  }
 
   const queda = objetivo - m.getZoom();
   if (Math.abs(queda) < 0.005) {
