@@ -163,7 +163,7 @@ normativa vigente»** para verificarlo antes de salir.
 
 ## Ideas para seguir
 
-- Páginas por provincia (`/campings/granada`) para captar búsquedas locales.
+- Páginas por provincia (`/campings/madrid`) para captar búsquedas locales.
 - Favoritos y rutas guardadas en el dispositivo.
 - Capa de refugios de montaña (`tourism=alpine_hut` y `wilderness_hut` en OSM).
 - Avisos de riesgo de incendio por provincia.
